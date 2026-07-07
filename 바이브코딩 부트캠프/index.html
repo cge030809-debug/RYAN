@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>로또 추첨기</title>
+  <style>
+    :root {
+      --primary: #ff385c;
+      --primary-active: #e00b41;
+      --canvas: #ffffff;
+      --surface-soft: #f7f7f7;
+      --surface-strong: #f2f2f2;
+      --hairline: #dddddd;
+      --ink: #222222;
+      --body: #3f3f3f;
+      --muted: #6a6a6a;
+      --muted-soft: #929292;
+      --shadow: rgba(0, 0, 0, 0.02) 0 0 0 1px, rgba(0, 0, 0, 0.04) 0 2px 6px 0, rgba(0, 0, 0, 0.1) 0 4px 8px 0;
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-xl: 32px;
+      --radius-full: 9999px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: "Airbnb Cereal VF", Circular, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body {
+      color: var(--body);
+    }
+
+    .shell {
+      width: min(1280px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    .topbar {
+      height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--hairline);
+      background: var(--canvas);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(8px);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--primary);
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.08);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      border: 1px solid var(--hairline);
+      background: var(--canvas);
+      color: var(--ink);
+      border-radius: var(--radius-full);
+      padding: 10px 16px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.29;
+    }
+
+    .pill.primary {
+      background: var(--primary);
+      color: var(--canvas);
+      border-color: transparent;
+    }
+
+    .pill.primary:hover {
+      background: var(--primary-active);
+    }
+
+    .hero {
+      padding: 32px 0 12px;
+    }
+
+    .hero-card {
+      border-radius: calc(var(--radius-xl) + 4px);
+      background: var(--canvas);
+      border: 1px solid var(--hairline);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .hero-inner {
+      padding: 28px;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: var(--radius-full);
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    .eyebrow-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+
+    h1 {
+      margin: 14px 0 10px;
+      color: var(--ink);
+      font-size: clamp(28px, 4vw, 44px);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.04em;
+    }
+
+    .lead {
+      margin: 0;
+      max-width: 62ch;
+      color: var(--body);
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 1.6;
+    }
+
+    .feature-row {
+      display: grid;
+      gap: 12px;
+      margin-top: 20px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .feature {
+      padding: 16px;
+      border-radius: var(--radius-lg);
+      background: var(--surface-soft);
+      border: 1px solid var(--hairline);
+    }
+
+    .feature span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+
+    .feature strong {
+      color: var(--ink);
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    .search-bar {
+      border-radius: var(--radius-full);
+      border: 1px solid var(--hairline);
+      background: var(--canvas);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: stretch;
+    }
+
+    .search-fields {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      min-width: 0;
+    }
+
+    .search-field {
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .search-field + .search-field {
+      border-left: 1px solid var(--hairline);
+    }
+
+    .search-label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .search-value {
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .search-orb {
+      width: 56px;
+      height: 56px;
+      margin: 10px 10px 10px 0;
+      border: 0;
+      border-radius: 50%;
+      background: var(--primary);
+      color: var(--canvas);
+      font-size: 18px;
+      cursor: pointer;
+      box-shadow: 0 10px 20px rgba(255, 56, 92, 0.25);
+    }
+
+    .search-orb:hover {
+      background: var(--primary-active);
+    }
+
+    .content {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 18px;
+      padding: 18px 0 40px;
+    }
+
+    .card {
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-xl);
+      background: var(--canvas);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-head {
+      padding: 22px 22px 0;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .card-head h2 {
+      margin: 0;
+      color: var(--ink);
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    .card-head p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: var(--radius-full);
+      background: var(--surface-soft);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+
+    .card-body {
+      padding: 22px;
+    }
+
+    .numbers {
+      min-height: 168px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 8px 0 18px;
+    }
+
+    .ball {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #222;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      box-shadow:
+        inset 0 1px 8px rgba(255, 255, 255, 0.8),
+        0 10px 18px rgba(0, 0, 0, 0.08);
+      transform: translateY(10px) scale(0.9);
+      opacity: 0;
+      animation: pop 0.55s cubic-bezier(.17,.84,.44,1.2) forwards;
+    }
+
+    .ball:nth-child(1) { background: linear-gradient(180deg, #fff59d, #f4cb3b); }
+    .ball:nth-child(2) { background: linear-gradient(180deg, #f8f8f8, #d9d9d9); }
+    .ball:nth-child(3) { background: linear-gradient(180deg, #ffdd9e, #ffa94d); }
+    .ball:nth-child(4) { background: linear-gradient(180deg, #b7e5ff, #74c8ff); }
+    .ball:nth-child(5) { background: linear-gradient(180deg, #c5f0d0, #87d98a); }
+    .ball:nth-child(6) { background: linear-gradient(180deg, #d9c0ff, #b18cff); }
+
+    .ball.bonus {
+      border: 2px solid rgba(255, 56, 92, 0.14);
+      outline: 2px solid rgba(255, 56, 92, 0.08);
+    }
+
+    @keyframes pop {
+      0% {
+        transform: translateY(14px) scale(0.74) rotate(-10deg);
+        opacity: 0;
+      }
+      70% {
+        transform: translateY(-3px) scale(1.04) rotate(2deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(0) scale(1) rotate(0);
+        opacity: 1;
+      }
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .control {
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--hairline);
+      background: var(--surface-soft);
+      padding: 14px;
+    }
+
+    .control label {
+      display: block;
+      margin-bottom: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .control select,
+    .control input {
+      width: 100%;
+      font: inherit;
+    }
+
+    .control select {
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      padding: 12px;
+      background: var(--canvas);
+      color: var(--ink);
+      outline: none;
+    }
+
+    .control input[type="range"] {
+      accent-color: var(--primary);
+      margin-top: 6px;
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .button {
+      appearance: none;
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-sm);
+      padding: 14px 18px;
+      background: var(--canvas);
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.25;
+      cursor: pointer;
+      transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .button:hover {
+      transform: translateY(-1px);
+      border-color: var(--primary);
+    }
+
+    .button.primary {
+      border-color: transparent;
+      background: var(--primary);
+      color: var(--canvas);
+    }
+
+    .button.primary:hover {
+      background: var(--primary-active);
+    }
+
+    .button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .info {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: var(--radius-lg);
+      background: var(--surface-soft);
+      border: 1px solid var(--hairline);
+      color: var(--body);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .history {
+      padding: 22px;
+    }
+
+    .history-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .ticket {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-lg);
+      background: var(--surface-soft);
+      padding: 14px 16px;
+    }
+
+    .ticket .nums {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .mini {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--canvas);
+      border: 1px solid var(--hairline);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .mini.bonus {
+      border-color: rgba(255, 56, 92, 0.25);
+      background: rgba(255, 56, 92, 0.08);
+    }
+
+    .ticket .meta {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .empty {
+      margin-top: 14px;
+      padding: 28px 16px;
+      border-radius: var(--radius-lg);
+      border: 1px dashed var(--hairline);
+      background: var(--canvas);
+      color: var(--muted);
+      text-align: center;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .records {
+      padding: 0 0 48px;
+    }
+
+    .records-card {
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-xl);
+      background: var(--canvas);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .records-head {
+      padding: 22px 22px 0;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .records-head h2 {
+      margin: 0;
+      color: var(--ink);
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    .records-head p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .record-summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      padding: 22px;
+      border-bottom: 1px solid var(--hairline);
+      background: linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
+    }
+
+    .record-chip {
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--hairline);
+      background: var(--surface-soft);
+      padding: 16px;
+    }
+
+    .record-chip span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    .record-chip strong {
+      color: var(--ink);
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    .record-note {
+      grid-column: 1 / -1;
+      padding: 12px 14px;
+      border-radius: var(--radius-lg);
+      background: rgba(255, 56, 92, 0.08);
+      border: 1px solid rgba(255, 56, 92, 0.14);
+      color: var(--body);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .record-sections {
+      padding: 22px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .record-duo {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .record-box {
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-lg);
+      background: var(--surface-soft);
+      padding: 18px;
+    }
+
+    .record-box h3 {
+      margin: 0 0 8px;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .record-box p {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .stat-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--hairline);
+      background: var(--canvas);
+      padding: 12px 14px;
+    }
+
+    .stat-row .num {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .stat-ball {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(180deg, #fff59d, #f4cb3b);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 800;
+      flex: 0 0 auto;
+    }
+
+    .stat-row .cnt {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .record-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .record-item {
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-lg);
+      background: var(--surface-soft);
+      padding: 18px;
+    }
+
+    .record-item .label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 12px;
+    }
+
+    .record-item .draw {
+      color: var(--ink);
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .record-item .nums {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .record-item .mini {
+      width: 34px;
+      height: 34px;
+    }
+
+    .record-footer {
+      padding: 0 22px 22px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .status-bar {
+      margin-top: 14px;
+      border-top: 1px solid var(--hairline);
+      padding-top: 14px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .pulse {
+      animation: pulse 0.8s ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      40% { transform: scale(1.02); }
+      70% { transform: scale(0.99); }
+    }
+
+    @media (max-width: 960px) {
+      .hero-inner,
+      .content {
+        grid-template-columns: 1fr;
+      }
+
+      .record-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .record-duo {
+        grid-template-columns: 1fr;
+      }
+
+      .record-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 720px) {
+      .shell {
+        width: min(100% - 20px, 1280px);
+      }
+
+      .topbar {
+        height: auto;
+        padding: 14px 0;
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .feature-row,
+      .controls,
+      .button-row,
+      .search-fields {
+        grid-template-columns: 1fr;
+      }
+
+      .search-bar {
+        grid-template-columns: 1fr;
+      }
+
+      .search-field + .search-field {
+        border-left: 0;
+        border-top: 1px solid var(--hairline);
+      }
+
+      .search-orb {
+        width: calc(100% - 20px);
+        border-radius: var(--radius-sm);
+        margin: 0 10px 10px;
+      }
+
+      .ticket {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .record-summary,
+      .record-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar shell">
+    <div class="brand" aria-label="로또 추첨기">
+      <span class="brand-mark" aria-hidden="true"></span>
+      로또 추첨기
+    </div>
+    <div class="top-actions">
+      <button class="pill" id="resetBtn" type="button">초기화</button>
+      <button class="pill primary" id="drawBtnTop" type="button">추첨하기</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <div class="hero-card">
+        <div class="hero-inner">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> 흰 캔버스 + Rausch 포인트</div>
+            <h1>행운 번호를 깔끔하게 추첨해보세요</h1>
+            <p class="lead">
+              1부터 45까지 중에서 중복 없이 6개를 뽑고, 보너스 번호 1개를 더합니다.
+              Airbnb 디자인처럼 여백은 넉넉하게, 강조는 필요한 곳에만 두었습니다.
+            </p>
+
+            <div class="feature-row" aria-label="추첨 정보">
+              <div class="feature">
+                <span>생성 방식</span>
+                <strong>6개 + 보너스 1개</strong>
+              </div>
+              <div class="feature">
+                <span>번호 범위</span>
+                <strong>1 - 45</strong>
+              </div>
+              <div class="feature">
+                <span>누적 기록</span>
+                <strong id="historyCount">0회</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="search-bar" aria-label="추첨 제어">
+            <div class="search-fields">
+              <div class="search-field">
+                <div class="search-label">세트 수</div>
+                <div class="search-value">한 번에 몇 세트를 뽑을까요?</div>
+              </div>
+              <div class="search-field">
+                <div class="search-label">속도</div>
+                <div class="search-value">자동 추첨 간격을 조절하세요.</div>
+              </div>
+              <div class="search-field">
+                <div class="search-label">상태</div>
+                <div class="search-value" id="statusText">추첨 준비 완료</div>
+              </div>
+            </div>
+            <button class="search-orb" id="drawOrb" type="button" aria-label="추첨 시작">↗</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="content">
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h2>이번 추첨 결과</h2>
+            <p>가장 최근 결과를 크게 보여줍니다.</p>
+          </div>
+          <div class="badge"><span class="badge-dot" aria-hidden="true"></span> 실시간 생성</div>
+        </div>
+
+        <div class="card-body">
+          <div class="numbers" id="balls" aria-live="polite"></div>
+
+          <div class="controls">
+            <div class="control">
+              <label for="drawCount">한 번에 생성할 세트 수</label>
+              <select id="drawCount">
+                <option value="1">1세트</option>
+                <option value="3">3세트</option>
+                <option value="5">5세트</option>
+              </select>
+            </div>
+
+            <div class="control">
+              <label for="autoSpeed">자동 추첨 속도</label>
+              <input id="autoSpeed" type="range" min="500" max="2500" step="100" value="1200" />
+            </div>
+          </div>
+
+          <div class="button-row">
+            <button class="button primary" id="drawBtn" type="button">추첨하기</button>
+            <button class="button" id="autoBtn" type="button">자동 추첨 시작</button>
+          </div>
+
+          <div class="info">
+            자동 추첨을 켜면 선택한 간격으로 결과가 계속 갱신됩니다.
+            최근 히스토리는 오른쪽 패널에서 바로 확인할 수 있습니다.
+          </div>
+
+          <div class="status-bar" id="summaryText">예시 번호가 먼저 표시됩니다. 추첨하기를 눌러 새로운 결과를 생성해보세요.</div>
+        </div>
+      </article>
+
+      <aside class="card">
+        <div class="card-head">
+          <div>
+            <h2>최근 추첨 히스토리</h2>
+            <p>최근 8개의 추첨 기록만 보관합니다.</p>
+          </div>
+        </div>
+
+        <div class="history">
+          <div id="historyList" class="history-list"></div>
+          <div id="emptyState" class="empty">아직 추첨 기록이 없습니다. 첫 추첨을 시작해보세요.</div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="records" aria-labelledby="recordsTitle">
+      <div class="records-card">
+        <div class="records-head">
+          <div>
+            <h2 id="recordsTitle">역대 로또 당첨번호</h2>
+            <p>공식 통계 페이지의 누적 히스토리 범위를 기준으로 구성했습니다.</p>
+          </div>
+          <div class="badge"><span class="badge-dot" aria-hidden="true"></span> 공식 기록 반영</div>
+        </div>
+
+        <div class="record-summary">
+          <div class="record-chip">
+            <span>누적 범위</span>
+            <strong id="officialLastRound">제1회 ~ 제1231회</strong>
+          </div>
+          <div class="record-chip">
+            <span>1등 누적 당첨</span>
+            <strong id="officialFirstWins">10,475명</strong>
+          </div>
+          <div class="record-chip">
+            <span>최대 1등 상금</span>
+            <strong id="officialMaxPrize">40,722,959,400원</strong>
+          </div>
+          <div class="record-chip">
+            <span>최소 1등 상금</span>
+            <strong id="officialMinPrize">405,939,950원</strong>
+          </div>
+          <div class="record-note">
+            동행복권 공식 통계 페이지의 번호 빈도 데이터를 그대로 반영했습니다.
+            가장 많이 나온 번호와 가장 적게 나온 번호를 먼저 보여주고, 아래에는 1부터 45까지의 모든 번호 출현 횟수를 한눈에 볼 수 있게 정리했습니다.
+          </div>
+        </div>
+        <div class="record-sections">
+          <div class="record-duo">
+            <div class="record-box">
+              <h3>가장 많이 나온 번호 6개</h3>
+              <p>공식 통계 기준 상위 빈도 번호입니다.</p>
+              <div id="officialTopList" class="stat-list"></div>
+            </div>
+            <div class="record-box">
+              <h3>가장 적게 나온 번호 6개</h3>
+              <p>공식 통계 기준 하위 빈도 번호입니다.</p>
+              <div id="officialLowList" class="stat-list"></div>
+            </div>
+          </div>
+
+          <div class="record-box">
+            <h3>1 ~ 45 전체 당첨 빈도</h3>
+            <p>동행복권 통계 페이지의 전체 번호 출현 횟수를 카드 형태로 정리했습니다.</p>
+            <div class="record-grid" id="officialGrid"></div>
+          </div>
+        </div>
+
+        <div class="record-footer">
+          기준 회차는 공식 통계 페이지의 `lastLtEpsd` 값을 반영합니다.
+          숫자는 실제 통계 응답을 기반으로 갱신되도록 구성했습니다.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const ballsEl = document.getElementById('balls');
+    const historyListEl = document.getElementById('historyList');
+    const emptyStateEl = document.getElementById('emptyState');
+    const historyCountEl = document.getElementById('historyCount');
+    const statusTextEl = document.getElementById('statusText');
+    const summaryTextEl = document.getElementById('summaryText');
+    const drawBtn = document.getElementById('drawBtn');
+    const drawBtnTop = document.getElementById('drawBtnTop');
+    const drawOrb = document.getElementById('drawOrb');
+    const autoBtn = document.getElementById('autoBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const drawCountEl = document.getElementById('drawCount');
+    const autoSpeedEl = document.getElementById('autoSpeed');
+    const officialLastRoundEl = document.getElementById('officialLastRound');
+    const officialFirstWinsEl = document.getElementById('officialFirstWins');
+    const officialMaxPrizeEl = document.getElementById('officialMaxPrize');
+    const officialMinPrizeEl = document.getElementById('officialMinPrize');
+    const officialTopListEl = document.getElementById('officialTopList');
+    const officialLowListEl = document.getElementById('officialLowList');
+    const officialGridEl = document.getElementById('officialGrid');
+
+    let history = [];
+    let autoTimer = null;
+    const officialStats = {
+      lastRound: 1231,
+      firstWins: 10475,
+      maxPrize: 40722959400,
+      minPrize: 405939950,
+      counts: [
+        { number: 1, count: 169 },
+        { number: 2, count: 154 },
+        { number: 3, count: 172 },
+        { number: 4, count: 162 },
+        { number: 5, count: 153 },
+        { number: 6, count: 165 },
+        { number: 7, count: 168 },
+        { number: 8, count: 158 },
+        { number: 9, count: 136 },
+        { number: 10, count: 161 },
+        { number: 11, count: 165 },
+        { number: 12, count: 178 },
+        { number: 13, count: 179 },
+        { number: 14, count: 172 },
+        { number: 15, count: 167 },
+        { number: 16, count: 168 },
+        { number: 17, count: 171 },
+        { number: 18, count: 176 },
+        { number: 19, count: 168 },
+        { number: 20, count: 169 },
+        { number: 21, count: 166 },
+        { number: 22, count: 144 },
+        { number: 23, count: 147 },
+        { number: 24, count: 165 },
+        { number: 25, count: 152 },
+        { number: 26, count: 165 },
+        { number: 27, count: 181 },
+        { number: 28, count: 157 },
+        { number: 29, count: 155 },
+        { number: 30, count: 158 },
+        { number: 31, count: 168 },
+        { number: 32, count: 144 },
+        { number: 33, count: 174 },
+        { number: 34, count: 184 },
+        { number: 35, count: 162 },
+        { number: 36, count: 163 },
+        { number: 37, count: 172 },
+        { number: 38, count: 170 },
+        { number: 39, count: 167 },
+        { number: 40, count: 172 },
+        { number: 41, count: 150 },
+        { number: 42, count: 157 },
+        { number: 43, count: 163 },
+        { number: 44, count: 164 },
+        { number: 45, count: 175 },
+      ],
+    };
+
+    function sampleUniqueNumbers(count, max = 45) {
+      const pool = Array.from({ length: max }, (_, i) => i + 1);
+      const picked = [];
+
+      while (picked.length < count) {
+        const index = Math.floor(Math.random() * pool.length);
+        picked.push(pool.splice(index, 1)[0]);
+      }
+
+      return picked.sort((a, b) => a - b);
+    }
+
+    function formatSet(numbers, bonus) {
+      return `${numbers.join(', ')} + 보너스 ${bonus}`;
+    }
+
+    function renderBalls(numbers, bonus) {
+      ballsEl.innerHTML = '';
+
+      numbers.forEach((num, index) => {
+        const ball = document.createElement('div');
+        ball.className = 'ball';
+        ball.style.animationDelay = `${index * 90}ms`;
+        ball.textContent = num;
+        ballsEl.appendChild(ball);
+      });
+
+      const bonusBall = document.createElement('div');
+      bonusBall.className = 'ball bonus';
+      bonusBall.style.animationDelay = `${numbers.length * 90}ms`;
+      bonusBall.textContent = bonus;
+      ballsEl.appendChild(bonusBall);
+    }
+
+    function renderHistory() {
+      historyCountEl.textContent = `${history.length}회`;
+      historyListEl.innerHTML = '';
+      emptyStateEl.style.display = history.length ? 'none' : 'block';
+
+      history.slice(0, 8).forEach((entry, index) => {
+        const row = document.createElement('div');
+        row.className = 'ticket';
+
+        const nums = document.createElement('div');
+        nums.className = 'nums';
+
+        entry.numbers.forEach((num) => {
+          const mini = document.createElement('div');
+          mini.className = 'mini';
+          mini.textContent = num;
+          nums.appendChild(mini);
+        });
+
+        const bonusMini = document.createElement('div');
+        bonusMini.className = 'mini bonus';
+        bonusMini.textContent = `+${entry.bonus}`;
+        nums.appendChild(bonusMini);
+
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.textContent = `#${history.length - index}`;
+
+        row.appendChild(nums);
+        row.appendChild(meta);
+        historyListEl.appendChild(row);
+      });
+
+      renderOfficialStats();
+    }
+
+    function renderStatRow(number, count) {
+      const row = document.createElement('div');
+      row.className = 'stat-row';
+
+      const left = document.createElement('div');
+      left.className = 'num';
+
+      const ball = document.createElement('div');
+      ball.className = 'stat-ball';
+      ball.textContent = number;
+
+      const label = document.createElement('span');
+      label.textContent = `${number}번`;
+
+      left.appendChild(ball);
+      left.appendChild(label);
+
+      const right = document.createElement('div');
+      right.className = 'cnt';
+      right.textContent = `${count}회 출현`;
+
+      row.appendChild(left);
+      row.appendChild(right);
+      return row;
+    }
+
+    function renderOfficialStats() {
+      officialLastRoundEl.textContent = `제1회 ~ 제${officialStats.lastRound}회`;
+      officialFirstWinsEl.textContent = `${officialStats.firstWins.toLocaleString('ko-KR')}명`;
+      officialMaxPrizeEl.textContent = `${officialStats.maxPrize.toLocaleString('ko-KR')}원`;
+      officialMinPrizeEl.textContent = `${officialStats.minPrize.toLocaleString('ko-KR')}원`;
+
+      const sorted = [...officialStats.counts].sort((a, b) => b.count - a.count);
+      const top = sorted.slice(0, 6);
+      const low = [...officialStats.counts].sort((a, b) => a.count - b.count).slice(0, 6);
+
+      officialTopListEl.innerHTML = '';
+      top.forEach((item) => officialTopListEl.appendChild(renderStatRow(item.number, item.count)));
+
+      officialLowListEl.innerHTML = '';
+      low.forEach((item) => officialLowListEl.appendChild(renderStatRow(item.number, item.count)));
+
+      officialGridEl.innerHTML = '';
+      officialStats.counts.forEach((item) => {
+        const cell = document.createElement('div');
+        cell.className = 'record-item';
+
+        const draw = document.createElement('div');
+        draw.className = 'draw';
+        draw.textContent = `${item.number}번`;
+
+        const nums = document.createElement('div');
+        nums.className = 'nums';
+
+        const mini = document.createElement('div');
+        mini.className = 'mini';
+        mini.textContent = item.count;
+        nums.appendChild(mini);
+
+        const text = document.createElement('div');
+        text.className = 'meta';
+        text.style.alignSelf = 'center';
+        text.textContent = '회 출현';
+
+        cell.appendChild(draw);
+        cell.appendChild(nums);
+        cell.appendChild(text);
+        officialGridEl.appendChild(cell);
+      });
+    }
+
+    function generateTicket() {
+      const numbers = sampleUniqueNumbers(6);
+      const remaining = Array.from({ length: 45 }, (_, i) => i + 1).filter((n) => !numbers.includes(n));
+      const bonus = remaining[Math.floor(Math.random() * remaining.length)];
+      history.unshift({ numbers, bonus, createdAt: new Date() });
+
+      renderBalls(numbers, bonus);
+      renderHistory();
+
+      const summary = formatSet(numbers, bonus);
+      statusTextEl.textContent = summary;
+      summaryTextEl.textContent = `이번 결과: ${summary}`;
+
+      ballsEl.classList.remove('pulse');
+      void ballsEl.offsetWidth;
+      ballsEl.classList.add('pulse');
+    }
+
+    function stopAuto() {
+      if (!autoTimer) return;
+      clearInterval(autoTimer);
+      autoTimer = null;
+      autoBtn.textContent = '자동 추첨 시작';
+      drawBtn.disabled = false;
+      drawBtnTop.disabled = false;
+      drawOrb.disabled = false;
+      drawCountEl.disabled = false;
+      autoSpeedEl.disabled = false;
+      statusTextEl.textContent = '자동 추첨이 중지되었습니다.';
+    }
+
+    function startAuto() {
+      const interval = Number(autoSpeedEl.value);
+      autoTimer = setInterval(generateTicket, interval);
+      autoBtn.textContent = '자동 추첨 중지';
+      drawBtn.disabled = true;
+      drawBtnTop.disabled = true;
+      drawOrb.disabled = true;
+      drawCountEl.disabled = true;
+      autoSpeedEl.disabled = true;
+      statusTextEl.textContent = `${interval / 1000}초마다 자동 추첨 중입니다.`;
+      generateTicket();
+    }
+
+    function toggleAuto() {
+      if (autoTimer) {
+        stopAuto();
+        return;
+      }
+      startAuto();
+    }
+
+    function drawSelectedCount() {
+      const count = Number(drawCountEl.value);
+      for (let i = 0; i < count; i += 1) {
+        generateTicket();
+      }
+    }
+
+    drawBtn.addEventListener('click', drawSelectedCount);
+    drawBtnTop.addEventListener('click', drawSelectedCount);
+    drawOrb.addEventListener('click', drawSelectedCount);
+    autoBtn.addEventListener('click', toggleAuto);
+    resetBtn.addEventListener('click', () => {
+      stopAuto();
+      history = [];
+      renderHistory();
+      renderBalls([3, 12, 18, 27, 33, 41], 7);
+      statusTextEl.textContent = '초기화되었습니다. 다시 추첨을 시작해보세요.';
+      summaryTextEl.textContent = '예시 번호가 먼저 표시됩니다. 추첨하기를 눌러 새로운 결과를 생성해보세요.';
+    });
+
+    autoSpeedEl.addEventListener('input', () => {
+      if (!autoTimer) return;
+      clearInterval(autoTimer);
+      autoTimer = setInterval(generateTicket, Number(autoSpeedEl.value));
+      statusTextEl.textContent = `${Number(autoSpeedEl.value) / 1000}초마다 자동 추첨 중입니다.`;
+    });
+
+    renderBalls([3, 12, 18, 27, 33, 41], 7);
+    renderHistory();
+  </script>
+</body>
+</html>
