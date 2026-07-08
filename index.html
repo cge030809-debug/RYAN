@@ -3,1311 +3,2059 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>로또 추첨기</title>
+  <title>맛챗 AI - 채팅으로 찾는 맛집 추천</title>
   <style>
     :root {
-      --primary: #ff385c;
-      --primary-active: #e00b41;
-      --canvas: #ffffff;
-      --surface-soft: #f7f7f7;
-      --surface-strong: #f2f2f2;
-      --hairline: #dddddd;
-      --ink: #222222;
-      --body: #3f3f3f;
-      --muted: #6a6a6a;
-      --muted-soft: #929292;
-      --shadow: rgba(0, 0, 0, 0.02) 0 0 0 1px, rgba(0, 0, 0, 0.04) 0 2px 6px 0, rgba(0, 0, 0, 0.1) 0 4px 8px 0;
-      --radius-sm: 8px;
-      --radius-md: 14px;
-      --radius-lg: 20px;
-      --radius-xl: 32px;
-      --radius-full: 9999px;
+      --bg: #fff7ef;
+      --bg-deep: #ffe9d8;
+      --surface: rgba(255, 255, 255, 0.82);
+      --surface-strong: #ffffff;
+      --line: rgba(37, 34, 30, 0.10);
+      --line-strong: rgba(37, 34, 30, 0.16);
+      --ink: #221f1c;
+      --body: #514943;
+      --muted: #7c736a;
+      --accent: #ff6b4a;
+      --accent-deep: #e94f2f;
+      --accent-soft: rgba(255, 107, 74, 0.14);
+      --mint: #2f8f7b;
+      --sand: #f3dcc0;
+      --shadow: 0 20px 60px rgba(79, 46, 28, 0.14);
+      --shadow-soft: 0 10px 30px rgba(79, 46, 28, 0.08);
+      --r-sm: 14px;
+      --r-md: 20px;
+      --r-lg: 28px;
+      --r-xl: 36px;
+      --r-full: 999px;
     }
 
     * {
       box-sizing: border-box;
     }
 
-    html, body {
-      margin: 0;
-      min-height: 100%;
-      background: var(--canvas);
-      color: var(--ink);
-      font-family: "Airbnb Cereal VF", Circular, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", "Helvetica Neue", Arial, sans-serif;
+    html {
+      scroll-behavior: smooth;
     }
 
     body {
+      margin: 0;
+      min-height: 100vh;
       color: var(--body);
+      background:
+        radial-gradient(circle at top left, rgba(255, 107, 74, 0.18), transparent 34%),
+        radial-gradient(circle at 90% 10%, rgba(47, 143, 123, 0.16), transparent 28%),
+        linear-gradient(180deg, var(--bg) 0%, #fffdfb 46%, #fff7f0 100%);
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+      overflow-x: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: auto;
+      pointer-events: none;
+      z-index: 0;
+      border-radius: 50%;
+      filter: blur(30px);
+      opacity: 0.38;
+    }
+
+    body::before {
+      width: 240px;
+      height: 240px;
+      left: -80px;
+      bottom: 14%;
+      background: rgba(255, 107, 74, 0.18);
+    }
+
+    body::after {
+      width: 320px;
+      height: 320px;
+      right: -120px;
+      top: 8%;
+      background: rgba(47, 143, 123, 0.16);
     }
 
     .shell {
-      width: min(1280px, calc(100% - 32px));
+      position: relative;
+      z-index: 1;
+      width: min(1360px, calc(100% - 32px));
       margin: 0 auto;
     }
 
     .topbar {
-      height: 80px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      border-bottom: 1px solid var(--hairline);
-      background: var(--canvas);
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      backdrop-filter: blur(8px);
+      padding: 18px 0;
+      backdrop-filter: blur(16px);
     }
 
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       color: var(--ink);
       font-size: 18px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      white-space: nowrap;
+      font-weight: 800;
+      letter-spacing: -0.04em;
     }
 
     .brand-mark {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      background: var(--primary);
-      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.08);
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+      background:
+        radial-gradient(circle at 30% 30%, #ffd9cc 0 28%, transparent 29%),
+        linear-gradient(135deg, var(--accent) 0%, #ff9a71 45%, #ffc29b 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.52), 0 10px 24px rgba(255, 107, 74, 0.28);
     }
 
     .top-actions {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 10px;
-      flex-wrap: wrap;
     }
 
-    .pill {
-      border: 1px solid var(--hairline);
-      background: var(--canvas);
-      color: var(--ink);
-      border-radius: var(--radius-full);
-      padding: 10px 16px;
+    .chip-btn,
+    .ghost-btn,
+    .cta-btn {
+      border: 0;
+      border-radius: var(--r-full);
       font: inherit;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .chip-btn:hover,
+    .ghost-btn:hover,
+    .cta-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .ghost-btn {
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 11px 16px;
       font-size: 14px;
-      font-weight: 600;
-      line-height: 1.29;
+      font-weight: 700;
+      box-shadow: var(--shadow-soft);
     }
 
-    .pill.primary {
-      background: var(--primary);
-      color: var(--canvas);
-      border-color: transparent;
-    }
-
-    .pill.primary:hover {
-      background: var(--primary-active);
+    .cta-btn {
+      background: linear-gradient(135deg, var(--accent) 0%, #ff8758 100%);
+      color: #fff;
+      padding: 12px 18px;
+      font-size: 14px;
+      font-weight: 800;
+      box-shadow: 0 16px 28px rgba(255, 107, 74, 0.22);
     }
 
     .hero {
-      padding: 32px 0 12px;
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 18px;
+      padding: 16px 0 20px;
+      align-items: stretch;
     }
 
-    .hero-card {
-      border-radius: calc(var(--radius-xl) + 4px);
-      background: var(--canvas);
-      border: 1px solid var(--hairline);
+    .hero-panel,
+    .stat-panel,
+    .chat-panel,
+    .result-panel {
+      border: 1px solid var(--line);
+      border-radius: var(--r-xl);
+      background: var(--surface);
       box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
       overflow: hidden;
     }
 
-    .hero-inner {
+    .hero-panel {
+      position: relative;
       padding: 28px;
-      display: grid;
-      grid-template-columns: 1.1fr 0.9fr;
-      gap: 20px;
-      align-items: start;
+      min-height: 260px;
+    }
+
+    .hero-panel::after {
+      content: "";
+      position: absolute;
+      inset: auto -20px -40px auto;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 107, 74, 0.28), rgba(255, 107, 74, 0));
+      pointer-events: none;
     }
 
     .eyebrow {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 8px 12px;
-      border-radius: var(--radius-full);
-      background: var(--surface-soft);
-      color: var(--muted);
+      padding: 9px 14px;
+      border-radius: var(--r-full);
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid var(--line);
+      color: var(--mint);
       font-size: 13px;
-      font-weight: 600;
-      line-height: 1.25;
+      font-weight: 800;
+      letter-spacing: -0.02em;
     }
 
     .eyebrow-dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: var(--primary);
+      background: var(--accent);
+      box-shadow: 0 0 0 6px var(--accent-soft);
     }
 
     h1 {
-      margin: 14px 0 10px;
+      margin: 16px 0 12px;
       color: var(--ink);
-      font-size: clamp(28px, 4vw, 44px);
-      font-weight: 700;
-      line-height: 1.1;
-      letter-spacing: -0.04em;
+      font-size: clamp(34px, 4vw, 58px);
+      line-height: 0.98;
+      letter-spacing: -0.06em;
     }
 
     .lead {
       margin: 0;
-      max-width: 62ch;
+      max-width: 58ch;
       color: var(--body);
       font-size: 16px;
-      font-weight: 400;
-      line-height: 1.6;
+      line-height: 1.7;
     }
 
-    .feature-row {
+    .hero-metrics {
       display: grid;
-      gap: 12px;
-      margin-top: 20px;
       grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 22px;
     }
 
-    .feature {
-      padding: 16px;
-      border-radius: var(--radius-lg);
-      background: var(--surface-soft);
-      border: 1px solid var(--hairline);
+    .metric {
+      padding: 15px 16px;
+      border-radius: var(--r-lg);
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.68);
     }
 
-    .feature span {
+    .metric span {
       display: block;
       color: var(--muted);
       font-size: 12px;
-      font-weight: 500;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
       margin-bottom: 8px;
     }
 
-    .feature strong {
+    .metric strong {
       color: var(--ink);
       font-size: 18px;
-      font-weight: 600;
       line-height: 1.2;
+      letter-spacing: -0.03em;
     }
 
-    .search-bar {
-      border-radius: var(--radius-full);
-      border: 1px solid var(--hairline);
-      background: var(--canvas);
-      box-shadow: var(--shadow);
-      overflow: hidden;
+    .stat-panel {
       display: grid;
-      grid-template-columns: 1fr auto;
-      align-items: stretch;
+      grid-template-rows: auto 1fr;
+      min-height: 260px;
     }
 
-    .search-fields {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      min-width: 0;
-    }
-
-    .search-field {
-      padding: 14px 18px;
+    .stat-top {
+      padding: 22px 22px 0;
       display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 6px;
-      min-width: 0;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
     }
 
-    .search-field + .search-field {
-      border-left: 1px solid var(--hairline);
+    .stat-top h2,
+    .chat-head h2,
+    .result-head h2 {
+      margin: 0;
+      color: var(--ink);
+      font-size: 22px;
+      line-height: 1.15;
+      letter-spacing: -0.04em;
     }
 
-    .search-label {
+    .stat-top p,
+    .chat-head p,
+    .result-head p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .score-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: var(--r-full);
+      background: rgba(47, 143, 123, 0.09);
+      color: var(--mint);
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .score-badge::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--mint);
+      box-shadow: 0 0 0 5px rgba(47, 143, 123, 0.12);
+    }
+
+    .context-grid {
+      display: grid;
+      gap: 12px;
+      padding: 18px 22px 22px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .context-card {
+      padding: 16px;
+      border-radius: var(--r-lg);
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.78);
+    }
+
+    .context-card .label {
+      display: block;
       color: var(--muted);
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
     }
 
-    .search-value {
+    .context-card .value {
       color: var(--ink);
-      font-size: 14px;
-      font-weight: 600;
-      line-height: 1.3;
+      font-size: 16px;
+      line-height: 1.35;
+      letter-spacing: -0.03em;
+      font-weight: 700;
     }
 
-    .search-orb {
-      width: 56px;
-      height: 56px;
-      margin: 10px 10px 10px 0;
-      border: 0;
-      border-radius: 50%;
-      background: var(--primary);
-      color: var(--canvas);
-      font-size: 18px;
-      cursor: pointer;
-      box-shadow: 0 10px 20px rgba(255, 56, 92, 0.25);
-    }
-
-    .search-orb:hover {
-      background: var(--primary-active);
+    .context-card.wide {
+      grid-column: 1 / -1;
+      background: linear-gradient(135deg, rgba(255, 107, 74, 0.10), rgba(47, 143, 123, 0.08));
     }
 
     .content {
       display: grid;
       grid-template-columns: 1.1fr 0.9fr;
       gap: 18px;
-      padding: 18px 0 40px;
+      padding: 0 0 20px;
+      align-items: start;
     }
 
-    .card {
-      border: 1px solid var(--hairline);
-      border-radius: var(--radius-xl);
-      background: var(--canvas);
-      box-shadow: var(--shadow);
-      overflow: hidden;
+    .chat-panel {
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      min-height: 720px;
     }
 
-    .card-head {
-      padding: 22px 22px 0;
+    .chat-head {
+      padding: 22px 22px 16px;
+      border-bottom: 1px solid var(--line);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.62));
+    }
+
+    .quick-prompts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 22px 18px;
+    }
+
+    .chip-btn {
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .chat-log {
+      padding: 18px 22px 8px;
+      display: grid;
+      gap: 14px;
+      align-content: start;
+      overflow: auto;
+      max-height: 100%;
+    }
+
+    .message {
+      display: grid;
+      gap: 8px;
+      max-width: min(620px, 100%);
+    }
+
+    .message.user {
+      justify-self: end;
+    }
+
+    .bubble {
+      padding: 14px 16px;
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.84);
+      box-shadow: 0 8px 24px rgba(79, 46, 28, 0.06);
+      color: var(--ink);
+      font-size: 15px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+    }
+
+    .message.user .bubble {
+      background: linear-gradient(135deg, var(--accent) 0%, #ff8c61 100%);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .bubble-meta {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .message.user .bubble-meta {
+      text-align: right;
+    }
+
+    .typing {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .typing span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(81, 73, 67, 0.45);
+      animation: bounce 1s infinite ease-in-out;
+    }
+
+    .typing span:nth-child(2) { animation-delay: 0.12s; }
+    .typing span:nth-child(3) { animation-delay: 0.24s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+
+    .composer {
+      padding: 16px 18px 18px;
+      border-top: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.92));
+    }
+
+    .composer-box {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: end;
+      padding: 12px;
+      border-radius: 24px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .composer textarea {
+      width: 100%;
+      min-height: 54px;
+      max-height: 140px;
+      resize: vertical;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 15px;
+      line-height: 1.55;
+      padding: 6px 8px;
+    }
+
+    .composer-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-right: 2px;
+    }
+
+    .primary-send {
+      min-width: 108px;
+      padding: 14px 18px;
+      border: 0;
+      border-radius: 18px;
+      background: linear-gradient(135deg, var(--accent-deep), var(--accent));
+      color: #fff;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 16px 28px rgba(255, 107, 74, 0.22);
+    }
+
+    .primary-send:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .hint-row {
       display: flex;
       justify-content: space-between;
       gap: 12px;
-      align-items: flex-start;
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .result-panel {
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      min-height: 720px;
+    }
+
+    .result-head {
+      padding: 22px 22px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .result-summary {
+      padding: 18px 22px 0;
+      display: grid;
+      gap: 12px;
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .summary-card {
+      padding: 14px 15px;
+      border-radius: var(--r-lg);
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid var(--line);
+    }
+
+    .summary-card span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    .summary-card strong {
+      display: block;
+      color: var(--ink);
+      font-size: 18px;
+      line-height: 1.25;
+      letter-spacing: -0.03em;
+    }
+
+    .result-list {
+      padding: 18px 22px 22px;
+      display: grid;
+      gap: 14px;
+      overflow: auto;
+    }
+
+    .supabase-panel {
+      margin: 0 22px 22px;
+      padding: 16px;
+      border-radius: var(--r-lg);
+      border: 1px solid rgba(47, 143, 123, 0.16);
+      background: linear-gradient(180deg, rgba(47, 143, 123, 0.08), rgba(255, 255, 255, 0.78));
+      box-shadow: var(--shadow-soft);
+      display: grid;
+      gap: 14px;
+    }
+
+    .supabase-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
       flex-wrap: wrap;
     }
 
-    .card-head h2 {
+    .supabase-head h3 {
       margin: 0;
       color: var(--ink);
-      font-size: 22px;
-      font-weight: 600;
+      font-size: 16px;
       line-height: 1.2;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.03em;
     }
 
-    .card-head p {
-      margin: 6px 0 0;
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.4;
-    }
-
-    .badge {
+    .db-status {
       display: inline-flex;
       align-items: center;
       gap: 8px;
       padding: 8px 12px;
-      border-radius: var(--radius-full);
-      background: var(--surface-soft);
-      color: var(--ink);
+      border-radius: var(--r-full);
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid var(--line);
+      color: var(--mint);
       font-size: 12px;
-      font-weight: 600;
-      line-height: 1.25;
+      font-weight: 800;
       white-space: nowrap;
     }
 
-    .badge-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--primary);
+    .db-status.offline {
+      color: #8c5f00;
+      background: rgba(255, 209, 119, 0.18);
     }
 
-    .card-body {
-      padding: 22px;
+    .db-status.error {
+      color: #b23b2b;
+      background: rgba(255, 107, 74, 0.12);
     }
 
-    .numbers {
-      min-height: 168px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      padding: 8px 0 18px;
-    }
-
-    .ball {
-      width: 64px;
-      height: 64px;
-      border-radius: 50%;
+    .supabase-form {
       display: grid;
-      place-items: center;
-      color: #222;
-      font-size: 21px;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      box-shadow:
-        inset 0 1px 8px rgba(255, 255, 255, 0.8),
-        0 10px 18px rgba(0, 0, 0, 0.08);
-      transform: translateY(10px) scale(0.9);
-      opacity: 0;
-      animation: pop 0.55s cubic-bezier(.17,.84,.44,1.2) forwards;
+      grid-template-columns: 1.1fr 1fr 0.7fr auto;
+      gap: 10px;
+      align-items: end;
     }
 
-    .ball:nth-child(1) { background: linear-gradient(180deg, #fff59d, #f4cb3b); }
-    .ball:nth-child(2) { background: linear-gradient(180deg, #f8f8f8, #d9d9d9); }
-    .ball:nth-child(3) { background: linear-gradient(180deg, #ffdd9e, #ffa94d); }
-    .ball:nth-child(4) { background: linear-gradient(180deg, #b7e5ff, #74c8ff); }
-    .ball:nth-child(5) { background: linear-gradient(180deg, #c5f0d0, #87d98a); }
-    .ball:nth-child(6) { background: linear-gradient(180deg, #d9c0ff, #b18cff); }
-
-    .ball.bonus {
-      border: 2px solid rgba(255, 56, 92, 0.14);
-      outline: 2px solid rgba(255, 56, 92, 0.08);
-    }
-
-    @keyframes pop {
-      0% {
-        transform: translateY(14px) scale(0.74) rotate(-10deg);
-        opacity: 0;
-      }
-      70% {
-        transform: translateY(-3px) scale(1.04) rotate(2deg);
-        opacity: 1;
-      }
-      100% {
-        transform: translateY(0) scale(1) rotate(0);
-        opacity: 1;
-      }
-    }
-
-    .controls {
+    .supabase-field {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      margin-top: 8px;
+      gap: 6px;
     }
 
-    .control {
-      border-radius: var(--radius-lg);
-      border: 1px solid var(--hairline);
-      background: var(--surface-soft);
-      padding: 14px;
-    }
-
-    .control label {
-      display: block;
-      margin-bottom: 10px;
+    .supabase-field label {
       color: var(--muted);
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.08em;
     }
 
-    .control select,
-    .control input {
+    .supabase-field input {
       width: 100%;
-      font: inherit;
-    }
-
-    .control select {
-      border: 1px solid var(--hairline);
-      border-radius: 12px;
-      padding: 12px;
-      background: var(--canvas);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.92);
       color: var(--ink);
+      font: inherit;
+      font-size: 14px;
       outline: none;
     }
 
-    .control input[type="range"] {
-      accent-color: var(--primary);
-      margin-top: 6px;
+    .supabase-field input:focus {
+      border-color: rgba(47, 143, 123, 0.48);
+      box-shadow: 0 0 0 4px rgba(47, 143, 123, 0.10);
     }
 
-    .button-row {
+    .supabase-note {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .supabase-note strong {
+      color: var(--ink);
+    }
+
+    .saved-list {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      margin-top: 14px;
+      gap: 10px;
     }
 
-    .button {
-      appearance: none;
-      border: 1px solid var(--hairline);
-      border-radius: var(--radius-sm);
-      padding: 14px 18px;
-      background: var(--canvas);
+    .saved-item {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.92);
+      padding: 14px 16px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .saved-item .topline {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .saved-item .name {
       color: var(--ink);
       font-size: 15px;
-      font-weight: 600;
-      line-height: 1.25;
-      cursor: pointer;
-      transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+      font-weight: 800;
+      letter-spacing: -0.03em;
     }
 
-    .button:hover {
-      transform: translateY(-1px);
-      border-color: var(--primary);
+    .saved-item .meta {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
     }
 
-    .button.primary {
-      border-color: transparent;
-      background: var(--primary);
-      color: var(--canvas);
-    }
-
-    .button.primary:hover {
-      background: var(--primary-active);
-    }
-
-    .button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-      transform: none;
-    }
-
-    .info {
-      margin-top: 14px;
-      padding: 14px 16px;
-      border-radius: var(--radius-lg);
-      background: var(--surface-soft);
-      border: 1px solid var(--hairline);
+    .saved-item .query {
       color: var(--body);
       font-size: 14px;
       line-height: 1.55;
     }
 
-    .history {
-      padding: 22px;
-    }
-
-    .history-list {
-      display: grid;
-      gap: 12px;
-      margin-top: 14px;
-    }
-
-    .ticket {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      border: 1px solid var(--hairline);
-      border-radius: var(--radius-lg);
-      background: var(--surface-soft);
-      padding: 14px 16px;
-    }
-
-    .ticket .nums {
+    .saved-item .chips {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
     }
 
-    .mini {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      background: var(--canvas);
-      border: 1px solid var(--hairline);
+    .saved-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: var(--r-full);
+      background: var(--bg-deep);
       color: var(--ink);
-      font-size: 13px;
-      font-weight: 700;
-    }
-
-    .mini.bonus {
-      border-color: rgba(255, 56, 92, 0.25);
-      background: rgba(255, 56, 92, 0.08);
-    }
-
-    .ticket .meta {
-      color: var(--muted);
       font-size: 12px;
-      font-weight: 600;
-      white-space: nowrap;
+      font-weight: 700;
+      border: 1px solid rgba(255, 107, 74, 0.12);
     }
 
-    .empty {
-      margin-top: 14px;
-      padding: 28px 16px;
-      border-radius: var(--radius-lg);
-      border: 1px dashed var(--hairline);
-      background: var(--canvas);
-      color: var(--muted);
-      text-align: center;
-      font-size: 14px;
-      line-height: 1.5;
+    .result-card {
+      padding: 16px;
+      border-radius: var(--r-lg);
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.86);
+      box-shadow: var(--shadow-soft);
+      display: grid;
+      gap: 14px;
+      transition: transform 0.18s ease, border-color 0.18s ease;
     }
 
-    .records {
-      padding: 0 0 48px;
+    .result-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 107, 74, 0.28);
     }
 
-    .records-card {
-      border: 1px solid var(--hairline);
-      border-radius: var(--radius-xl);
-      background: var(--canvas);
-      box-shadow: var(--shadow);
-      overflow: hidden;
-    }
-
-    .records-head {
-      padding: 22px 22px 0;
+    .result-top {
       display: flex;
       justify-content: space-between;
       gap: 12px;
       align-items: flex-start;
-      flex-wrap: wrap;
     }
 
-    .records-head h2 {
+    .result-title {
+      display: grid;
+      gap: 6px;
+    }
+
+    .result-title h3 {
       margin: 0;
       color: var(--ink);
-      font-size: 22px;
-      font-weight: 600;
-      line-height: 1.2;
-      letter-spacing: -0.02em;
-    }
-
-    .records-head p {
-      margin: 6px 0 0;
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.4;
-    }
-
-    .record-summary {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-      padding: 22px;
-      border-bottom: 1px solid var(--hairline);
-      background: linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
-    }
-
-    .record-chip {
-      border-radius: var(--radius-lg);
-      border: 1px solid var(--hairline);
-      background: var(--surface-soft);
-      padding: 16px;
-    }
-
-    .record-chip span {
-      display: block;
-      color: var(--muted);
-      font-size: 12px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      margin-bottom: 8px;
-    }
-
-    .record-chip strong {
-      color: var(--ink);
       font-size: 18px;
-      font-weight: 600;
-      line-height: 1.25;
+      line-height: 1.2;
+      letter-spacing: -0.04em;
     }
 
-    .record-note {
-      grid-column: 1 / -1;
-      padding: 12px 14px;
-      border-radius: var(--radius-lg);
-      background: rgba(255, 56, 92, 0.08);
-      border: 1px solid rgba(255, 56, 92, 0.14);
-      color: var(--body);
-      font-size: 14px;
-      line-height: 1.55;
-    }
-
-    .record-sections {
-      padding: 22px;
-      display: grid;
-      gap: 18px;
-    }
-
-    .record-duo {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    .record-box {
-      border: 1px solid var(--hairline);
-      border-radius: var(--radius-lg);
-      background: var(--surface-soft);
-      padding: 18px;
-    }
-
-    .record-box h3 {
-      margin: 0 0 8px;
-      color: var(--ink);
-      font-size: 15px;
-      font-weight: 700;
-      line-height: 1.3;
-    }
-
-    .record-box p {
-      margin: 0 0 14px;
+    .result-title p {
+      margin: 0;
       color: var(--muted);
       font-size: 13px;
-      line-height: 1.5;
+      line-height: 1.45;
     }
 
-    .stat-list {
-      display: grid;
-      gap: 10px;
-    }
-
-    .stat-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      border-radius: 14px;
-      border: 1px solid var(--hairline);
-      background: var(--canvas);
-      padding: 12px 14px;
-    }
-
-    .stat-row .num {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      color: var(--ink);
-      font-size: 15px;
-      font-weight: 700;
-    }
-
-    .stat-ball {
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      background: linear-gradient(180deg, #fff59d, #f4cb3b);
-      color: var(--ink);
+    .match {
+      padding: 9px 12px;
+      border-radius: var(--r-full);
+      background: rgba(47, 143, 123, 0.09);
+      color: var(--mint);
       font-size: 13px;
       font-weight: 800;
-      flex: 0 0 auto;
-    }
-
-    .stat-row .cnt {
-      color: var(--muted);
-      font-size: 13px;
-      font-weight: 600;
       white-space: nowrap;
     }
 
-    .record-grid {
-      display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    .record-item {
-      border: 1px solid var(--hairline);
-      border-radius: var(--radius-lg);
-      background: var(--surface-soft);
-      padding: 18px;
-    }
-
-    .record-item .label {
-      color: var(--muted);
-      font-size: 12px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      margin-bottom: 12px;
-    }
-
-    .record-item .draw {
-      color: var(--ink);
-      font-size: 16px;
-      font-weight: 700;
-      margin-bottom: 14px;
-    }
-
-    .record-item .nums {
+    .pill-row {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
     }
 
-    .record-item .mini {
-      width: 34px;
-      height: 34px;
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 11px;
+      border-radius: var(--r-full);
+      background: rgba(243, 220, 192, 0.42);
+      border: 1px solid rgba(243, 220, 192, 0.86);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 800;
     }
 
-    .record-footer {
-      padding: 0 22px 22px;
+    .pill.accent {
+      background: rgba(255, 107, 74, 0.11);
+      border-color: rgba(255, 107, 74, 0.18);
+      color: var(--accent-deep);
+    }
+
+    .details {
+      display: grid;
+      gap: 8px;
+      padding: 12px 0 0;
+      border-top: 1px dashed var(--line);
+      color: var(--body);
+      font-size: 14px;
+      line-height: 1.62;
+    }
+
+    .details strong {
+      color: var(--ink);
+    }
+
+    .empty-state {
+      display: grid;
+      place-items: center;
+      min-height: 420px;
+      padding: 20px;
+      border-radius: var(--r-lg);
+      border: 1px dashed var(--line-strong);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.52));
       color: var(--muted);
-      font-size: 13px;
-      line-height: 1.5;
+      text-align: center;
+      line-height: 1.7;
     }
 
-    .status-bar {
-      margin-top: 14px;
-      border-top: 1px solid var(--hairline);
-      padding-top: 14px;
-      color: var(--muted);
-      font-size: 13px;
-      line-height: 1.4;
+    .empty-state strong {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--ink);
+      font-size: 16px;
     }
 
-    .pulse {
-      animation: pulse 0.8s ease-in-out;
+    .fade-in {
+      animation: fadeIn 0.36s ease both;
     }
 
-    @keyframes pulse {
-      0%, 100% { transform: scale(1); }
-      40% { transform: scale(1.02); }
-      70% { transform: scale(0.99); }
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
 
-    @media (max-width: 960px) {
-      .hero-inner,
+    @media (max-width: 1040px) {
+      .hero,
       .content {
         grid-template-columns: 1fr;
       }
 
-      .record-summary {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-
-      .record-duo {
+      .supabase-form {
         grid-template-columns: 1fr;
       }
 
-      .record-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+      .chat-panel,
+      .result-panel {
+        min-height: auto;
       }
     }
 
-    @media (max-width: 720px) {
+    @media (max-width: 760px) {
       .shell {
-        width: min(100% - 20px, 1280px);
+        width: min(100% - 20px, 1360px);
       }
 
       .topbar {
-        height: auto;
-        padding: 14px 0;
-        align-items: flex-start;
         flex-direction: column;
+        align-items: stretch;
       }
 
-      .feature-row,
-      .controls,
-      .button-row,
-      .search-fields {
+      .top-actions {
+        width: 100%;
+      }
+
+      .ghost-btn,
+      .cta-btn,
+      .primary-send {
+        width: 100%;
+      }
+
+      .hero-panel,
+      .chat-head,
+      .result-head,
+      .result-summary,
+      .result-list,
+      .chat-log,
+      .composer,
+      .quick-prompts,
+      .stat-top,
+      .context-grid {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .hero-panel {
+        padding-top: 20px;
+        padding-bottom: 22px;
+      }
+
+      .hero-metrics,
+      .summary-strip,
+      .context-grid {
         grid-template-columns: 1fr;
       }
 
-      .search-bar {
+      .context-card.wide {
+        grid-column: auto;
+      }
+
+      .composer-box {
         grid-template-columns: 1fr;
       }
 
-      .search-field + .search-field {
-        border-left: 0;
-        border-top: 1px solid var(--hairline);
+      .composer-actions {
+        justify-content: stretch;
       }
 
-      .search-orb {
-        width: calc(100% - 20px);
-        border-radius: var(--radius-sm);
-        margin: 0 10px 10px;
+      .pill-btn {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
       }
 
-      .ticket {
-        align-items: flex-start;
-        flex-direction: column;
-      }
-
-      .record-summary,
-      .record-grid {
-        grid-template-columns: 1fr;
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
       }
     }
   </style>
 </head>
 <body>
-  <header class="topbar shell">
-    <div class="brand" aria-label="로또 추첨기">
+  <header class="shell topbar">
+    <div class="brand">
       <span class="brand-mark" aria-hidden="true"></span>
-      로또 추첨기
+      맛챗 AI
     </div>
     <div class="top-actions">
-      <button class="pill" id="resetBtn" type="button">초기화</button>
-      <button class="pill primary" id="drawBtnTop" type="button">추첨하기</button>
+      <button class="ghost-btn" id="resetBtn" type="button">대화 초기화</button>
+      <button class="cta-btn" id="surpriseBtn" type="button">랜덤 추천 받기</button>
     </div>
   </header>
 
   <main class="shell">
     <section class="hero">
-      <div class="hero-card">
-        <div class="hero-inner">
-          <div>
-            <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> 흰 캔버스 + Rausch 포인트</div>
-            <h1>행운 번호를 깔끔하게 추첨해보세요</h1>
-            <p class="lead">
-              1부터 45까지 중에서 중복 없이 6개를 뽑고, 보너스 번호 1개를 더합니다.
-              Airbnb 디자인처럼 여백은 넉넉하게, 강조는 필요한 곳에만 두었습니다.
-            </p>
-
-            <div class="feature-row" aria-label="추첨 정보">
-              <div class="feature">
-                <span>생성 방식</span>
-                <strong>6개 + 보너스 1개</strong>
-              </div>
-              <div class="feature">
-                <span>번호 범위</span>
-                <strong>1 - 45</strong>
-              </div>
-              <div class="feature">
-                <span>누적 기록</span>
-                <strong id="historyCount">0회</strong>
-              </div>
-            </div>
+      <article class="hero-panel">
+        <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> 채팅으로 고르는 맞춤 맛집</div>
+        <h1>오늘 뭐 먹을지<br />AI랑 대화로 바로 정하기</h1>
+        <p class="lead">
+          위치, 예산, 분위기, 메뉴 취향을 자연스럽게 말해 주세요.
+          입력한 문장을 읽고 어울리는 맛집을 골라 드리고, 왜 추천했는지도 함께 설명해 드립니다.
+        </p>
+        <div class="hero-metrics" aria-label="서비스 요약">
+          <div class="metric">
+            <span>대화 방식</span>
+            <strong>자연어 입력 + 빠른 버튼</strong>
           </div>
-
-          <div class="search-bar" aria-label="추첨 제어">
-            <div class="search-fields">
-              <div class="search-field">
-                <div class="search-label">세트 수</div>
-                <div class="search-value">한 번에 몇 세트를 뽑을까요?</div>
-              </div>
-              <div class="search-field">
-                <div class="search-label">속도</div>
-                <div class="search-value">자동 추첨 간격을 조절하세요.</div>
-              </div>
-              <div class="search-field">
-                <div class="search-label">상태</div>
-                <div class="search-value" id="statusText">추첨 준비 완료</div>
-              </div>
-            </div>
-            <button class="search-orb" id="drawOrb" type="button" aria-label="추첨 시작">↗</button>
+          <div class="metric">
+            <span>추천 기준</span>
+            <strong>지역 · 예산 · 분위기 · 목적</strong>
           </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="content">
-      <article class="card">
-        <div class="card-head">
-          <div>
-            <h2>이번 추첨 결과</h2>
-            <p>가장 최근 결과를 크게 보여줍니다.</p>
+          <div class="metric">
+            <span>응답 결과</span>
+            <strong>상위 3곳 + 선택 이유</strong>
           </div>
-          <div class="badge"><span class="badge-dot" aria-hidden="true"></span> 실시간 생성</div>
-        </div>
-
-        <div class="card-body">
-          <div class="numbers" id="balls" aria-live="polite"></div>
-
-          <div class="controls">
-            <div class="control">
-              <label for="drawCount">한 번에 생성할 세트 수</label>
-              <select id="drawCount">
-                <option value="1">1세트</option>
-                <option value="3">3세트</option>
-                <option value="5">5세트</option>
-              </select>
-            </div>
-
-            <div class="control">
-              <label for="autoSpeed">자동 추첨 속도</label>
-              <input id="autoSpeed" type="range" min="500" max="2500" step="100" value="1200" />
-            </div>
-          </div>
-
-          <div class="button-row">
-            <button class="button primary" id="drawBtn" type="button">추첨하기</button>
-            <button class="button" id="autoBtn" type="button">자동 추첨 시작</button>
-          </div>
-
-          <div class="info">
-            자동 추첨을 켜면 선택한 간격으로 결과가 계속 갱신됩니다.
-            최근 히스토리는 오른쪽 패널에서 바로 확인할 수 있습니다.
-          </div>
-
-          <div class="status-bar" id="summaryText">예시 번호가 먼저 표시됩니다. 추첨하기를 눌러 새로운 결과를 생성해보세요.</div>
         </div>
       </article>
 
-      <aside class="card">
-        <div class="card-head">
+      <aside class="stat-panel">
+        <div class="stat-top">
           <div>
-            <h2>최근 추첨 히스토리</h2>
-            <p>최근 8개의 추첨 기록만 보관합니다.</p>
+            <h2>이해한 조건</h2>
+            <p>대화에서 읽은 핵심 조건을 실시간으로 정리합니다.</p>
           </div>
+          <div class="score-badge" id="resultCount">0곳 탐색 중</div>
         </div>
-
-        <div class="history">
-          <div id="historyList" class="history-list"></div>
-          <div id="emptyState" class="empty">아직 추첨 기록이 없습니다. 첫 추첨을 시작해보세요.</div>
+        <div class="context-grid" id="contextGrid">
+          <div class="context-card">
+            <span class="label">지역</span>
+            <div class="value" id="ctxArea">전체</div>
+          </div>
+          <div class="context-card">
+            <span class="label">예산</span>
+            <div class="value" id="ctxBudget">제한 없음</div>
+          </div>
+          <div class="context-card">
+            <span class="label">분위기</span>
+            <div class="value" id="ctxMood">무드 탐색 중</div>
+          </div>
+          <div class="context-card">
+            <span class="label">목적</span>
+            <div class="value" id="ctxPurpose">상황을 말해 주세요</div>
+          </div>
+          <div class="context-card wide">
+            <span class="label">AI 한 줄 요약</span>
+            <div class="value" id="ctxSummary">예: 홍대에서 조용한 혼밥, 성수에서 데이트, 부산에서 바다 보이는 식당처럼 말해 주면 바로 골라 드려요.</div>
+          </div>
         </div>
       </aside>
     </section>
 
-    <section class="records" aria-labelledby="recordsTitle">
-      <div class="records-card">
-        <div class="records-head">
-          <div>
-            <h2 id="recordsTitle">역대 로또 당첨번호</h2>
-            <p>공식 통계 페이지의 누적 히스토리 범위를 기준으로 구성했습니다.</p>
-          </div>
-          <div class="badge"><span class="badge-dot" aria-hidden="true"></span> 공식 기록 반영</div>
+    <section class="content">
+      <article class="chat-panel">
+        <div class="chat-head">
+          <h2>채팅창</h2>
+          <p>원하는 조건을 편하게 적어 주세요. 예산 숫자나 분위기 키워드만 넣어도 AI가 알아서 해석합니다.</p>
         </div>
 
-        <div class="record-summary">
-          <div class="record-chip">
-            <span>누적 범위</span>
-            <strong id="officialLastRound">제1회 ~ 제1231회</strong>
-          </div>
-          <div class="record-chip">
-            <span>1등 누적 당첨</span>
-            <strong id="officialFirstWins">10,475명</strong>
-          </div>
-          <div class="record-chip">
-            <span>최대 1등 상금</span>
-            <strong id="officialMaxPrize">40,722,959,400원</strong>
-          </div>
-          <div class="record-chip">
-            <span>최소 1등 상금</span>
-            <strong id="officialMinPrize">405,939,950원</strong>
-          </div>
-          <div class="record-note">
-            동행복권 공식 통계 페이지의 번호 빈도 데이터를 그대로 반영했습니다.
-            가장 많이 나온 번호와 가장 적게 나온 번호를 먼저 보여주고, 아래에는 1부터 45까지의 모든 번호 출현 횟수를 한눈에 볼 수 있게 정리했습니다.
-          </div>
+        <div class="quick-prompts" aria-label="빠른 질문">
+          <button class="chip-btn" type="button" data-prompt="홍대에서 혼밥하기 좋고 늦게까지 하는 곳 추천해줘">홍대 혼밥</button>
+          <button class="chip-btn" type="button" data-prompt="성수에서 데이트하기 좋은 감성 파스타집 찾아줘">성수 데이트</button>
+          <button class="chip-btn" type="button" data-prompt="2만원 이하로 가성비 좋은 점심 메뉴 알려줘">가성비 점심</button>
+          <button class="chip-btn" type="button" data-prompt="부산에서 바다 보이는 분위기 좋은 곳 추천해줘">부산 바다뷰</button>
+          <button class="chip-btn" type="button" data-prompt="회식하기 좋은 고기집 있고 너무 시끄럽지 않은 곳">회식 고기집</button>
         </div>
-        <div class="record-sections">
-          <div class="record-duo">
-            <div class="record-box">
-              <h3>가장 많이 나온 번호 6개</h3>
-              <p>공식 통계 기준 상위 빈도 번호입니다.</p>
-              <div id="officialTopList" class="stat-list"></div>
+
+        <div class="chat-log" id="chatLog" aria-live="polite"></div>
+
+        <div class="composer">
+          <form id="chatForm" class="composer-box">
+            <textarea id="chatInput" placeholder="예: 강남에서 2만원 정도, 조용한 데이트 분위기, 파스타 먹고 싶어"></textarea>
+            <div class="composer-actions">
+              <button class="primary-send" id="sendBtn" type="submit">추천 받기</button>
             </div>
-            <div class="record-box">
-              <h3>가장 적게 나온 번호 6개</h3>
-              <p>공식 통계 기준 하위 빈도 번호입니다.</p>
-              <div id="officialLowList" class="stat-list"></div>
+          </form>
+          <div class="hint-row">
+            <span>예산, 지역, 목적, 메뉴를 섞어서 입력해도 됩니다.</span>
+            <span>예: “서촌에서 조용한 한식, 1인도 편한 곳”</span>
+          </div>
+        </div>
+      </article>
+
+      <aside class="result-panel">
+        <div class="result-head">
+          <h2>추천 결과</h2>
+          <p>대화 내용을 바탕으로 잘 맞는 곳부터 정렬합니다.</p>
+        </div>
+        <div class="result-summary">
+          <div class="summary-strip">
+            <div class="summary-card">
+              <span>현재 추천 수</span>
+              <strong id="countLabel">0곳</strong>
+            </div>
+            <div class="summary-card">
+              <span>가장 잘 맞는 곳</span>
+              <strong id="topLabel">아직 없음</strong>
+            </div>
+            <div class="summary-card">
+              <span>추천 포인트</span>
+              <strong id="reasonLabel">대화를 시작해 보세요</strong>
             </div>
           </div>
-
-          <div class="record-box">
-            <h3>1 ~ 45 전체 당첨 빈도</h3>
-            <p>동행복권 통계 페이지의 전체 번호 출현 횟수를 카드 형태로 정리했습니다.</p>
-            <div class="record-grid" id="officialGrid"></div>
+        </div>
+        <div class="supabase-panel">
+          <div class="supabase-head">
+            <h3>Supabase 저장 설정</h3>
+            <div class="db-status offline" id="dbStatus">연결 전</div>
+          </div>
+          <div class="supabase-form">
+            <div class="supabase-field">
+              <label for="supabaseUrl">Project URL</label>
+              <input id="supabaseUrl" type="url" placeholder="https://xxxx.supabase.co" autocomplete="off" />
+            </div>
+            <div class="supabase-field">
+              <label for="supabaseAnonKey">Anon Key</label>
+              <input id="supabaseAnonKey" type="password" placeholder="public anon key" autocomplete="off" />
+            </div>
+            <div class="supabase-field">
+              <label for="supabaseTable">Table</label>
+              <input id="supabaseTable" type="text" value="recommendation_results" autocomplete="off" />
+            </div>
+            <button class="cta-btn" id="saveSupabaseBtn" type="button">연결 저장</button>
+          </div>
+          <div class="supabase-note" id="supabaseNote">
+            브라우저에서 저장하려면 Supabase의 <strong>Project URL</strong>과 <strong>anon key</strong>가 필요합니다.
+            테이블에는 RLS를 켜고, 필요한 정책을 추가해 주세요.
           </div>
         </div>
-
-        <div class="record-footer">
-          기준 회차는 공식 통계 페이지의 `lastLtEpsd` 값을 반영합니다.
-          숫자는 실제 통계 응답을 기반으로 갱신되도록 구성했습니다.
+        <div class="result-list" id="resultList">
+          <div class="empty-state" id="emptyState">
+            <div>
+              <strong>아직 추천할 조건이 없어요</strong>
+              원하는 지역이나 분위기를 말해 주면, AI가 후보를 골라 카드로 보여 드립니다.
+            </div>
+          </div>
         </div>
-      </div>
+        <div class="supabase-panel" style="margin-top: 0;">
+          <div class="supabase-head">
+            <h3>최근 저장된 결과</h3>
+            <div class="db-status offline" id="savedStatus">불러오는 중</div>
+          </div>
+          <div class="saved-list" id="savedList"></div>
+        </div>
+      </aside>
     </section>
   </main>
 
   <script>
-    const ballsEl = document.getElementById('balls');
-    const historyListEl = document.getElementById('historyList');
-    const emptyStateEl = document.getElementById('emptyState');
-    const historyCountEl = document.getElementById('historyCount');
-    const statusTextEl = document.getElementById('statusText');
-    const summaryTextEl = document.getElementById('summaryText');
-    const drawBtn = document.getElementById('drawBtn');
-    const drawBtnTop = document.getElementById('drawBtnTop');
-    const drawOrb = document.getElementById('drawOrb');
-    const autoBtn = document.getElementById('autoBtn');
-    const resetBtn = document.getElementById('resetBtn');
-    const drawCountEl = document.getElementById('drawCount');
-    const autoSpeedEl = document.getElementById('autoSpeed');
-    const officialLastRoundEl = document.getElementById('officialLastRound');
-    const officialFirstWinsEl = document.getElementById('officialFirstWins');
-    const officialMaxPrizeEl = document.getElementById('officialMaxPrize');
-    const officialMinPrizeEl = document.getElementById('officialMinPrize');
-    const officialTopListEl = document.getElementById('officialTopList');
-    const officialLowListEl = document.getElementById('officialLowList');
-    const officialGridEl = document.getElementById('officialGrid');
+    const restaurants = [
+      {
+        name: '온기연남',
+        area: '연남',
+        city: '서울',
+        cuisine: '한식',
+        price: 14000,
+        priceLabel: '1만 원대',
+        hours: '11:00 - 21:00',
+        tags: ['혼밥', '조용', '든든', '점심', '정갈'],
+        vibe: '담백하고 편안한 분위기',
+        summary: '따뜻한 반상과 국물 메뉴가 강점인 정갈한 한식집.',
+        highlight: '혼자 먹기 편하고 점심 회전이 빨라요.',
+      },
+      {
+        name: '브릭성수',
+        area: '성수',
+        city: '서울',
+        cuisine: '양식',
+        price: 22000,
+        priceLabel: '2만 원대',
+        hours: '10:30 - 22:00',
+        tags: ['데이트', '감성', '사진', '브런치'],
+        vibe: '창가 자리와 브런치가 예쁜 감성 공간',
+        summary: '브런치, 파스타, 샐러드가 균형 있게 잘 나오는 양식집.',
+        highlight: '사진 찍기 좋고 데이트용으로 안정적이에요.',
+      },
+      {
+        name: '골목국수 을지',
+        area: '을지로',
+        city: '서울',
+        cuisine: '국수',
+        price: 9500,
+        priceLabel: '1만 원 이하',
+        hours: '10:00 - 20:30',
+        tags: ['가성비', '혼밥', '빠른', '점심'],
+        vibe: '바쁜 점심에 딱 맞는 직진형 로컬 맛집',
+        summary: '멸치국수와 비빔국수가 유명한 부담 없는 국수집.',
+        highlight: '빠르게 먹고 나가야 하는 날에 특히 좋아요.',
+      },
+      {
+        name: '화로합정',
+        area: '합정',
+        city: '서울',
+        cuisine: '고기',
+        price: 28000,
+        priceLabel: '2만 원 후반',
+        hours: '11:30 - 23:30',
+        tags: ['회식', '모임', '술', '든든'],
+        vibe: '시끌벅적하지만 테이블 간격이 적당한 고깃집',
+        summary: '삼겹살과 목살이 탄탄한, 단체 방문에 강한 곳.',
+        highlight: '회식이나 친구 모임에 무난하게 잘 맞습니다.',
+      },
+      {
+        name: '밤수프 홍대',
+        area: '홍대',
+        city: '서울',
+        cuisine: '일식',
+        price: 13000,
+        priceLabel: '1만 원대',
+        hours: '11:00 - 02:00',
+        tags: ['야식', '혼밥', '늦게', '라멘'],
+        vibe: '늦은 밤에도 편하게 들어가기 좋은 작은 라멘집',
+        summary: '진한 국물의 라멘과 덮밥이 있는 야간 영업 맛집.',
+        highlight: '밤 늦게까지 열려 있어 야식 수요에 잘 맞아요.',
+      },
+      {
+        name: '다담서촌',
+        area: '서촌',
+        city: '서울',
+        cuisine: '한식',
+        price: 18000,
+        priceLabel: '1만 원 후반',
+        hours: '11:30 - 21:30',
+        tags: ['데이트', '조용', '감성', '정갈'],
+        vibe: '차분하고 말 걸기 좋은 조용한 골목 식당',
+        summary: '계절 반찬과 국이 잘 나오는 소담한 한식 한 상.',
+        highlight: '조용한 대화가 필요한 데이트에 특히 잘 맞습니다.',
+      },
+      {
+        name: '바다정원 잠실',
+        area: '잠실',
+        city: '서울',
+        cuisine: '해산물',
+        price: 32000,
+        priceLabel: '3만 원대',
+        hours: '11:00 - 22:00',
+        tags: ['가족', '기념일', '깔끔', '코스'],
+        vibe: '넓고 정돈된 좌석, 부담 적은 모임형 공간',
+        summary: '회, 해산물 한상, 미니 코스가 고르게 준비된 곳.',
+        highlight: '가족 식사나 기념일처럼 중요한 일정에 안정적이에요.',
+      },
+      {
+        name: '야심반점 건대',
+        area: '건대',
+        city: '서울',
+        cuisine: '중식',
+        price: 12000,
+        priceLabel: '1만 원대',
+        hours: '11:00 - 23:00',
+        tags: ['친구', '매운', '가성비', '야식'],
+        vibe: '활기 있고 양 많은 캐주얼 중식당',
+        summary: '마라, 볶음면, 덮밥류가 빠르게 나오는 실속형 매장.',
+        highlight: '친구랑 가볍게 한 끼 해결하기 좋습니다.',
+      },
+      {
+        name: '테이블온 강남',
+        area: '강남',
+        city: '서울',
+        cuisine: '양식',
+        price: 35000,
+        priceLabel: '3만 원대',
+        hours: '11:30 - 22:30',
+        tags: ['기념일', '분위기', '데이트', '스테이크'],
+        vibe: '조명이 예쁘고 주문 속도가 단정한 기념일용 공간',
+        summary: '스테이크와 파스타가 모두 안정적인 무드형 레스토랑.',
+        highlight: '특별한 날, 분위기 있는 식사에 잘 어울려요.',
+      },
+      {
+        name: '솔트카페 제주',
+        area: '제주',
+        city: '제주',
+        cuisine: '카페',
+        price: 8500,
+        priceLabel: '1만 원 이하',
+        hours: '09:00 - 20:00',
+        tags: ['카페', '사진', '휴식', '뷰'],
+        vibe: '바다 바람이 느껴지는 밝고 넓은 카페',
+        summary: '디저트와 음료가 깔끔한 여행용 휴식 공간.',
+        highlight: '식사보다는 쉬는 시간이 필요할 때 잘 맞습니다.',
+      },
+      {
+        name: '광안리 노을파스타',
+        area: '광안리',
+        city: '부산',
+        cuisine: '양식',
+        price: 24000,
+        priceLabel: '2만 원대',
+        hours: '11:00 - 22:00',
+        tags: ['데이트', '바다뷰', '분위기', '파스타'],
+        vibe: '노을 시간대가 특히 예쁜 바다뷰 레스토랑',
+        summary: '파스타와 샐러드, 리조또가 균형 있게 나오는 해변 맛집.',
+        highlight: '바다 보이는 데이트 장소를 찾을 때 유리합니다.',
+      },
+      {
+        name: '서면 국밥골목',
+        area: '서면',
+        city: '부산',
+        cuisine: '국밥',
+        price: 10000,
+        priceLabel: '1만 원대',
+        hours: '24시간',
+        tags: ['혼밥', '가성비', '든든', '야식'],
+        vibe: '부산식 든든함이 살아 있는 빠른 한 끼',
+        summary: '돼지국밥과 수육 국물이 강한 로컬 국밥집.',
+        highlight: '이른 아침부터 늦은 밤까지 쓰기 좋아요.',
+      },
+    ];
 
-    let history = [];
-    let autoTimer = null;
-    const officialStats = {
-      lastRound: 1231,
-      firstWins: 10475,
-      maxPrize: 40722959400,
-      minPrize: 405939950,
-      counts: [
-        { number: 1, count: 169 },
-        { number: 2, count: 154 },
-        { number: 3, count: 172 },
-        { number: 4, count: 162 },
-        { number: 5, count: 153 },
-        { number: 6, count: 165 },
-        { number: 7, count: 168 },
-        { number: 8, count: 158 },
-        { number: 9, count: 136 },
-        { number: 10, count: 161 },
-        { number: 11, count: 165 },
-        { number: 12, count: 178 },
-        { number: 13, count: 179 },
-        { number: 14, count: 172 },
-        { number: 15, count: 167 },
-        { number: 16, count: 168 },
-        { number: 17, count: 171 },
-        { number: 18, count: 176 },
-        { number: 19, count: 168 },
-        { number: 20, count: 169 },
-        { number: 21, count: 166 },
-        { number: 22, count: 144 },
-        { number: 23, count: 147 },
-        { number: 24, count: 165 },
-        { number: 25, count: 152 },
-        { number: 26, count: 165 },
-        { number: 27, count: 181 },
-        { number: 28, count: 157 },
-        { number: 29, count: 155 },
-        { number: 30, count: 158 },
-        { number: 31, count: 168 },
-        { number: 32, count: 144 },
-        { number: 33, count: 174 },
-        { number: 34, count: 184 },
-        { number: 35, count: 162 },
-        { number: 36, count: 163 },
-        { number: 37, count: 172 },
-        { number: 38, count: 170 },
-        { number: 39, count: 167 },
-        { number: 40, count: 172 },
-        { number: 41, count: 150 },
-        { number: 42, count: 157 },
-        { number: 43, count: 163 },
-        { number: 44, count: 164 },
-        { number: 45, count: 175 },
-      ],
+    const AREA_KEYWORDS = [
+      ['강남', ['강남', '강남역']],
+      ['홍대', ['홍대', '홍대입구']],
+      ['성수', ['성수', '성수역']],
+      ['연남', ['연남']],
+      ['을지로', ['을지로']],
+      ['합정', ['합정']],
+      ['서촌', ['서촌']],
+      ['잠실', ['잠실']],
+      ['건대', ['건대', '건대입구']],
+      ['제주', ['제주']],
+      ['광안리', ['광안리']],
+      ['서면', ['서면']],
+      ['부산', ['부산']],
+    ];
+
+    const CUISINE_KEYWORDS = {
+      한식: ['한식', '국밥', '백반', '찌개', '정식'],
+      양식: ['양식', '파스타', '스테이크', '리조또', '브런치'],
+      일식: ['일식', '라멘', '돈카츠', '초밥', '우동'],
+      중식: ['중식', '마라', '짬뽕', '짜장', '볶음면'],
+      고기: ['고기', '삼겹살', '목살', '갈비', '회식'],
+      해산물: ['해산물', '회', '생선', '해물'],
+      국수: ['국수', '면', '칼국수'],
+      국밥: ['국밥'],
+      카페: ['카페', '디저트', '커피', '브런치'],
     };
 
-    function sampleUniqueNumbers(count, max = 45) {
-      const pool = Array.from({ length: max }, (_, i) => i + 1);
-      const picked = [];
+    const MOOD_KEYWORDS = {
+      조용: ['조용', '차분', '고요', '한적'],
+      데이트: ['데이트', '기념일', '로맨틱'],
+      혼밥: ['혼밥', '1인', '혼자'],
+      회식: ['회식', '모임', '단체'],
+      가족: ['가족', '부모님', '아이'],
+      친구: ['친구', '동네', '캐주얼'],
+      가성비: ['가성비', '저렴', '합리적'],
+      감성: ['감성', '사진', '분위기', '예쁜'],
+      야식: ['야식', '늦게', '밤', '새벽'],
+      바다뷰: ['바다', '뷰', '노을', '오션'],
+      매운: ['매운', '마라', '얼얼'],
+    };
 
-      while (picked.length < count) {
-        const index = Math.floor(Math.random() * pool.length);
-        picked.push(pool.splice(index, 1)[0]);
+    const appState = {
+      messages: [],
+      activeQuery: '',
+      filters: {
+        area: '전체',
+        budget: '제한 없음',
+        mood: '무드 탐색 중',
+        purpose: '상황을 말해 주세요',
+      },
+      results: [],
+    };
+
+    const chatLog = document.getElementById('chatLog');
+    const chatForm = document.getElementById('chatForm');
+    const chatInput = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const surpriseBtn = document.getElementById('surpriseBtn');
+    const resultList = document.getElementById('resultList');
+    const emptyState = document.getElementById('emptyState');
+    const countLabel = document.getElementById('countLabel');
+    const topLabel = document.getElementById('topLabel');
+    const reasonLabel = document.getElementById('reasonLabel');
+    const resultCount = document.getElementById('resultCount');
+    const ctxArea = document.getElementById('ctxArea');
+    const ctxBudget = document.getElementById('ctxBudget');
+    const ctxMood = document.getElementById('ctxMood');
+    const ctxPurpose = document.getElementById('ctxPurpose');
+    const ctxSummary = document.getElementById('ctxSummary');
+    const dbStatus = document.getElementById('dbStatus');
+    const savedStatus = document.getElementById('savedStatus');
+    const supabaseUrlInput = document.getElementById('supabaseUrl');
+    const supabaseAnonKeyInput = document.getElementById('supabaseAnonKey');
+    const supabaseTableInput = document.getElementById('supabaseTable');
+    const saveSupabaseBtn = document.getElementById('saveSupabaseBtn');
+    const supabaseNote = document.getElementById('supabaseNote');
+    const savedList = document.getElementById('savedList');
+
+    const quickPrompts = Array.from(document.querySelectorAll('[data-prompt]'));
+    const SUPABASE_URL_KEY = 'matschat_supabase_url';
+    const SUPABASE_ANON_KEY = 'matschat_supabase_anon_key';
+    const SUPABASE_TABLE_KEY = 'matschat_supabase_table';
+    const SUPABASE_DEFAULT_TABLE = 'recommendation_results';
+    const SUPABASE_HELP_TEXT = '브라우저에서 저장하려면 Supabase의 Project URL과 anon key가 필요합니다. 테이블에는 RLS를 켜고, 필요한 정책을 추가해 주세요.';
+
+    let supabaseClient = null;
+    let supabaseReady = false;
+    let supabaseState = 'offline';
+    let supabaseBootPromise = null;
+
+    function escapeText(value) {
+      return String(value ?? '');
+    }
+
+    function formatPriceLabel(price) {
+      if (price <= 10000) return '1만 원 이하';
+      if (price <= 15000) return '1만 원대';
+      if (price <= 20000) return '1만 원 후반';
+      if (price <= 30000) return '2만 원대';
+      return '3만 원대 이상';
+    }
+
+    function parseBudget(text) {
+      const normalized = text.replace(/\s+/g, '');
+      const direct = normalized.match(/(\d{1,2})만원(?:이하|미만|대)?/);
+      if (direct) {
+        const amount = Number(direct[1]) * 10000;
+        return amount;
       }
 
-      return picked.sort((a, b) => a - b);
+      if (normalized.includes('1만원')) return 10000;
+      if (normalized.includes('2만원')) return 20000;
+      if (normalized.includes('3만원')) return 30000;
+      if (normalized.includes('4만원')) return 40000;
+      if (normalized.includes('가성비')) return 15000;
+      if (normalized.includes('저렴')) return 15000;
+      if (normalized.includes('비싸도')) return 40000;
+      return null;
     }
 
-    function formatSet(numbers, bonus) {
-      return `${numbers.join(', ')} + 보너스 ${bonus}`;
+    function findArea(text) {
+      for (const [area, aliases] of AREA_KEYWORDS) {
+        if (aliases.some((alias) => text.includes(alias))) {
+          return area;
+        }
+      }
+      return null;
     }
 
-    function renderBalls(numbers, bonus) {
-      ballsEl.innerHTML = '';
+    function findFromKeywordMap(text, map) {
+      const found = [];
+      Object.entries(map).forEach(([label, keywords]) => {
+        if (keywords.some((keyword) => text.includes(keyword))) {
+          found.push(label);
+        }
+      });
+      return found;
+    }
 
-      numbers.forEach((num, index) => {
-        const ball = document.createElement('div');
-        ball.className = 'ball';
-        ball.style.animationDelay = `${index * 90}ms`;
-        ball.textContent = num;
-        ballsEl.appendChild(ball);
+    function parseQuery(text) {
+      const area = findArea(text);
+      const budget = parseBudget(text);
+      const moods = findFromKeywordMap(text, MOOD_KEYWORDS);
+      const cuisines = findFromKeywordMap(text, CUISINE_KEYWORDS);
+
+      let purpose = null;
+      if (text.includes('혼밥') || text.includes('1인') || text.includes('혼자')) purpose = '혼밥';
+      else if (text.includes('데이트') || text.includes('기념일')) purpose = '데이트';
+      else if (text.includes('회식') || text.includes('모임') || text.includes('단체')) purpose = '회식';
+      else if (text.includes('가족') || text.includes('부모님')) purpose = '가족';
+      else if (text.includes('친구')) purpose = '친구';
+      else if (text.includes('카페') || text.includes('디저트')) purpose = '카페';
+
+      return { area, budget, moods, cuisines, purpose };
+    }
+
+    function computeScore(restaurant, prefs, text) {
+      let score = 35;
+      const reasons = [];
+
+      if (prefs.area) {
+        if (restaurant.area === prefs.area || restaurant.city === prefs.area) {
+          score += 28;
+          reasons.push(`${prefs.area} 조건과 일치`);
+        } else if (restaurant.city === prefs.area && prefs.area === '부산') {
+          score += 18;
+          reasons.push('부산권 추천에 적합');
+        }
+      }
+
+      if (prefs.budget) {
+        if (restaurant.price <= prefs.budget) {
+          score += 16;
+          reasons.push('예산 안에 들어옴');
+        } else if (restaurant.price <= prefs.budget * 1.2) {
+          score += 7;
+          reasons.push('예산에서 크게 벗어나지 않음');
+        } else {
+          score -= 16;
+        }
+      }
+
+      if (prefs.purpose) {
+        if (restaurant.tags.includes(prefs.purpose)) {
+          score += 20;
+          reasons.push(`${prefs.purpose} 목적에 잘 맞음`);
+        }
+      }
+
+      prefs.moods.forEach((mood) => {
+        if (restaurant.tags.includes(mood) || restaurant.vibe.includes(mood)) {
+          score += 10;
+          reasons.push(`${mood} 분위기와 잘 맞음`);
+        }
       });
 
-      const bonusBall = document.createElement('div');
-      bonusBall.className = 'ball bonus';
-      bonusBall.style.animationDelay = `${numbers.length * 90}ms`;
-      bonusBall.textContent = bonus;
-      ballsEl.appendChild(bonusBall);
-    }
-
-    function renderHistory() {
-      historyCountEl.textContent = `${history.length}회`;
-      historyListEl.innerHTML = '';
-      emptyStateEl.style.display = history.length ? 'none' : 'block';
-
-      history.slice(0, 8).forEach((entry, index) => {
-        const row = document.createElement('div');
-        row.className = 'ticket';
-
-        const nums = document.createElement('div');
-        nums.className = 'nums';
-
-        entry.numbers.forEach((num) => {
-          const mini = document.createElement('div');
-          mini.className = 'mini';
-          mini.textContent = num;
-          nums.appendChild(mini);
-        });
-
-        const bonusMini = document.createElement('div');
-        bonusMini.className = 'mini bonus';
-        bonusMini.textContent = `+${entry.bonus}`;
-        nums.appendChild(bonusMini);
-
-        const meta = document.createElement('div');
-        meta.className = 'meta';
-        meta.textContent = `#${history.length - index}`;
-
-        row.appendChild(nums);
-        row.appendChild(meta);
-        historyListEl.appendChild(row);
+      prefs.cuisines.forEach((cuisine) => {
+        if (restaurant.cuisine.includes(cuisine)) {
+          score += 13;
+          reasons.push(`${cuisine} 메뉴를 원함`);
+        }
       });
 
-      renderOfficialStats();
+      if (text.includes('밤') || text.includes('늦게') || text.includes('야식')) {
+        if (restaurant.tags.includes('야식') || restaurant.hours.includes('24시간') || restaurant.hours.includes('02:00')) {
+          score += 14;
+          reasons.push('늦은 시간 이용에 유리');
+        }
+      }
+
+      if (text.includes('조용') && restaurant.tags.includes('조용')) {
+        score += 12;
+        reasons.push('조용한 대화에 적합');
+      }
+
+      if (text.includes('바다') && restaurant.tags.includes('바다뷰')) {
+        score += 14;
+        reasons.push('바다뷰 조건과 부합');
+      }
+
+      if (text.includes('사진') && restaurant.tags.includes('사진')) {
+        score += 9;
+        reasons.push('사진 찍기 좋음');
+      }
+
+      if (text.includes('가성비') && restaurant.tags.includes('가성비')) {
+        score += 12;
+        reasons.push('가성비 기준과 잘 맞음');
+      }
+
+      if (reasons.length === 0) {
+        reasons.push('기본 조건과 균형이 좋음');
+      }
+
+      const percent = Math.max(42, Math.min(98, Math.round(score)));
+      return { score: percent, reasons: [...new Set(reasons)] };
     }
 
-    function renderStatRow(number, count) {
+    function selectResults(query) {
+      const prefs = parseQuery(query);
+      const scored = restaurants.map((restaurant) => ({
+        ...restaurant,
+        ...computeScore(restaurant, prefs, query),
+      }));
+
+      const ordered = scored.sort((a, b) => b.score - a.score);
+      const topThree = ordered.slice(0, 3);
+
+      return { prefs, ordered, topThree };
+    }
+
+    function timeStamp() {
+      return new Intl.DateTimeFormat('ko-KR', {
+        hour: 'numeric',
+        minute: '2-digit',
+      }).format(new Date());
+    }
+
+    function addMessage(role, text, meta = '') {
       const row = document.createElement('div');
-      row.className = 'stat-row';
+      row.className = `message ${role} fade-in`;
 
-      const left = document.createElement('div');
-      left.className = 'num';
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.textContent = text;
 
-      const ball = document.createElement('div');
-      ball.className = 'stat-ball';
-      ball.textContent = number;
+      const bubbleMeta = document.createElement('div');
+      bubbleMeta.className = 'bubble-meta';
+      bubbleMeta.textContent = meta || (role === 'user' ? '나' : '맛챗 AI');
 
-      const label = document.createElement('span');
-      label.textContent = `${number}번`;
+      row.appendChild(bubble);
+      row.appendChild(bubbleMeta);
+      chatLog.appendChild(row);
+      chatLog.scrollTop = chatLog.scrollHeight;
+      appState.messages.push({ role, text, meta });
+    }
 
-      left.appendChild(ball);
-      left.appendChild(label);
+    function showTyping() {
+      const row = document.createElement('div');
+      row.className = 'message fade-in';
+      row.dataset.typing = 'true';
 
-      const right = document.createElement('div');
-      right.className = 'cnt';
-      right.textContent = `${count}회 출현`;
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
 
-      row.appendChild(left);
-      row.appendChild(right);
+      const typing = document.createElement('div');
+      typing.className = 'typing';
+      typing.innerHTML = '<span></span><span></span><span></span> AI가 조건을 읽는 중';
+
+      bubble.appendChild(typing);
+      row.appendChild(bubble);
+      chatLog.appendChild(row);
+      chatLog.scrollTop = chatLog.scrollHeight;
       return row;
     }
 
-    function renderOfficialStats() {
-      officialLastRoundEl.textContent = `제1회 ~ 제${officialStats.lastRound}회`;
-      officialFirstWinsEl.textContent = `${officialStats.firstWins.toLocaleString('ko-KR')}명`;
-      officialMaxPrizeEl.textContent = `${officialStats.maxPrize.toLocaleString('ko-KR')}원`;
-      officialMinPrizeEl.textContent = `${officialStats.minPrize.toLocaleString('ko-KR')}원`;
+    function removeTyping(row) {
+      if (row && row.parentNode) {
+        row.parentNode.removeChild(row);
+      }
+    }
 
-      const sorted = [...officialStats.counts].sort((a, b) => b.count - a.count);
-      const top = sorted.slice(0, 6);
-      const low = [...officialStats.counts].sort((a, b) => a.count - b.count).slice(0, 6);
+    function reasonSentence(prefs, result) {
+      const parts = [];
+      if (prefs.area) parts.push(`${prefs.area} 기준`);
+      if (prefs.budget) parts.push(`예산 ${prefs.budget.toLocaleString('ko-KR')}원 이하`);
+      if (prefs.purpose) parts.push(`${prefs.purpose} 목적`);
+      if (prefs.moods.length) parts.push(`무드: ${prefs.moods.slice(0, 2).join(', ')}`);
+      if (prefs.cuisines.length) parts.push(`메뉴: ${prefs.cuisines.slice(0, 2).join(', ')}`);
+      const best = result[0];
 
-      officialTopListEl.innerHTML = '';
-      top.forEach((item) => officialTopListEl.appendChild(renderStatRow(item.number, item.count)));
+      if (!best) {
+        return '조건이 너무 넓어요. 지역이나 분위기를 하나 더 알려 주시면 더 정확해집니다.';
+      }
 
-      officialLowListEl.innerHTML = '';
-      low.forEach((item) => officialLowListEl.appendChild(renderStatRow(item.number, item.count)));
+      return `${parts.join(' · ')}에 맞춰 ${best.name}를 먼저 골랐어요.`;
+    }
 
-      officialGridEl.innerHTML = '';
-      officialStats.counts.forEach((item) => {
-        const cell = document.createElement('div');
-        cell.className = 'record-item';
+    function getSupabaseSettings() {
+      return {
+        url: localStorage.getItem(SUPABASE_URL_KEY) || supabaseUrlInput.value.trim(),
+        anonKey: localStorage.getItem(SUPABASE_ANON_KEY) || supabaseAnonKeyInput.value.trim(),
+        table: localStorage.getItem(SUPABASE_TABLE_KEY) || supabaseTableInput.value.trim() || SUPABASE_DEFAULT_TABLE,
+      };
+    }
 
-        const draw = document.createElement('div');
-        draw.className = 'draw';
-        draw.textContent = `${item.number}번`;
+    function setDbStatus(message, tone = 'offline') {
+      dbStatus.textContent = message;
+      savedStatus.textContent = message;
+      dbStatus.classList.remove('offline', 'error');
+      savedStatus.classList.remove('offline', 'error');
+      if (tone === 'error') {
+        dbStatus.classList.add('error');
+        savedStatus.classList.add('error');
+      } else if (tone === 'online') {
+        dbStatus.classList.remove('offline');
+        savedStatus.classList.remove('offline');
+      } else {
+        dbStatus.classList.add('offline');
+        savedStatus.classList.add('offline');
+      }
+    }
 
-        const nums = document.createElement('div');
-        nums.className = 'nums';
+    function renderSavedItems(items = []) {
+      savedList.innerHTML = '';
 
-        const mini = document.createElement('div');
-        mini.className = 'mini';
-        mini.textContent = item.count;
-        nums.appendChild(mini);
+      if (!items.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.style.minHeight = '0';
+        empty.style.padding = '18px';
+        empty.style.textAlign = 'left';
+        empty.innerHTML = '<div><strong>아직 저장된 결과가 없어요</strong>추천을 한 번 실행하면 여기로 최근 기록이 쌓입니다.</div>';
+        savedList.appendChild(empty);
+        return;
+      }
 
-        const text = document.createElement('div');
-        text.className = 'meta';
-        text.style.alignSelf = 'center';
-        text.textContent = '회 출현';
+      items.forEach((item) => {
+        const row = document.createElement('article');
+        row.className = 'saved-item';
 
-        cell.appendChild(draw);
-        cell.appendChild(nums);
-        cell.appendChild(text);
-        officialGridEl.appendChild(cell);
+        const top = document.createElement('div');
+        top.className = 'topline';
+
+        const title = document.createElement('div');
+        title.className = 'name';
+        title.textContent = item.top_result_name || '추천 결과';
+
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.textContent = item.created_at ? timeStamp(new Date(item.created_at)) : '';
+
+        top.appendChild(title);
+        top.appendChild(meta);
+
+        const query = document.createElement('div');
+        query.className = 'query';
+        query.textContent = item.query_text || '';
+
+        const chips = document.createElement('div');
+        chips.className = 'chips';
+
+        const topScore = document.createElement('span');
+        topScore.className = 'saved-chip';
+        topScore.textContent = item.top_score ? `${item.top_score}% 적합도` : '저장됨';
+        chips.appendChild(topScore);
+
+        if (item.area) {
+          const chip = document.createElement('span');
+          chip.className = 'saved-chip';
+          chip.textContent = item.area;
+          chips.appendChild(chip);
+        }
+
+        if (item.budget) {
+          const chip = document.createElement('span');
+          chip.className = 'saved-chip';
+          chip.textContent = `예산 ${Number(item.budget).toLocaleString('ko-KR')}원`;
+          chips.appendChild(chip);
+        }
+
+        if (item.result_count) {
+          const chip = document.createElement('span');
+          chip.className = 'saved-chip';
+          chip.textContent = `${item.result_count}곳 추천`;
+          chips.appendChild(chip);
+        }
+
+        row.appendChild(top);
+        row.appendChild(query);
+        row.appendChild(chips);
+        savedList.appendChild(row);
       });
     }
 
-    function generateTicket() {
-      const numbers = sampleUniqueNumbers(6);
-      const remaining = Array.from({ length: 45 }, (_, i) => i + 1).filter((n) => !numbers.includes(n));
-      const bonus = remaining[Math.floor(Math.random() * remaining.length)];
-      history.unshift({ numbers, bonus, createdAt: new Date() });
-
-      renderBalls(numbers, bonus);
-      renderHistory();
-
-      const summary = formatSet(numbers, bonus);
-      statusTextEl.textContent = summary;
-      summaryTextEl.textContent = `이번 결과: ${summary}`;
-
-      ballsEl.classList.remove('pulse');
-      void ballsEl.offsetWidth;
-      ballsEl.classList.add('pulse');
+    function hydrateSupabaseForm() {
+      supabaseUrlInput.value = localStorage.getItem(SUPABASE_URL_KEY) || '';
+      supabaseAnonKeyInput.value = localStorage.getItem(SUPABASE_ANON_KEY) || '';
+      supabaseTableInput.value = localStorage.getItem(SUPABASE_TABLE_KEY) || SUPABASE_DEFAULT_TABLE;
     }
 
-    function stopAuto() {
-      if (!autoTimer) return;
-      clearInterval(autoTimer);
-      autoTimer = null;
-      autoBtn.textContent = '자동 추첨 시작';
-      drawBtn.disabled = false;
-      drawBtnTop.disabled = false;
-      drawOrb.disabled = false;
-      drawCountEl.disabled = false;
-      autoSpeedEl.disabled = false;
-      statusTextEl.textContent = '자동 추첨이 중지되었습니다.';
+    async function bootSupabaseClient() {
+      if (supabaseBootPromise) return supabaseBootPromise;
+
+      supabaseBootPromise = (async () => {
+        const { url, anonKey, table } = getSupabaseSettings();
+        supabaseClient = null;
+        supabaseReady = false;
+
+        if (!url || !anonKey) {
+          setDbStatus('연결 전', 'offline');
+          supabaseNote.textContent = SUPABASE_HELP_TEXT;
+          renderSavedItems([]);
+          return null;
+        }
+
+        const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+
+        supabaseClient = createClient(url, anonKey);
+        supabaseReady = true;
+        supabaseState = 'online';
+        setDbStatus(`연결됨 · ${table}`, 'online');
+        supabaseNote.textContent = SUPABASE_HELP_TEXT;
+        await loadRecentSavedResults();
+        return supabaseClient;
+      })().catch((error) => {
+        supabaseReady = false;
+        supabaseState = 'error';
+        setDbStatus('연결 실패', 'error');
+        supabaseNote.textContent = `Supabase 연결에 실패했어요. URL과 anon key를 다시 확인해 주세요. (${error.message})`;
+        return null;
+      }).finally(() => {
+        supabaseBootPromise = null;
+      });
+
+      return supabaseBootPromise;
     }
 
-    function startAuto() {
-      const interval = Number(autoSpeedEl.value);
-      autoTimer = setInterval(generateTicket, interval);
-      autoBtn.textContent = '자동 추첨 중지';
-      drawBtn.disabled = true;
-      drawBtnTop.disabled = true;
-      drawOrb.disabled = true;
-      drawCountEl.disabled = true;
-      autoSpeedEl.disabled = true;
-      statusTextEl.textContent = `${interval / 1000}초마다 자동 추첨 중입니다.`;
-      generateTicket();
-    }
+    async function saveRecommendationToDb(query, prefs, ordered, topThree) {
+      if (!query || !query.trim()) return;
+      if (!(await bootSupabaseClient())) return;
 
-    function toggleAuto() {
-      if (autoTimer) {
-        stopAuto();
+      const { table } = getSupabaseSettings();
+      const top = topThree[0];
+
+      const payload = {
+        query_text: query,
+        area: prefs.area || null,
+        budget: prefs.budget || null,
+        mood: prefs.moods.length ? prefs.moods.slice(0, 3).join(', ') : null,
+        purpose: prefs.purpose || null,
+        top_result_name: top ? top.name : null,
+        top_score: top ? top.score : null,
+        result_count: ordered.length,
+        top_results: topThree.map((restaurant) => ({
+          name: restaurant.name,
+          area: restaurant.area,
+          city: restaurant.city,
+          cuisine: restaurant.cuisine,
+          score: restaurant.score,
+          highlight: restaurant.highlight,
+        })),
+      };
+
+      const { error } = await supabaseClient
+        .from(table)
+        .insert(payload)
+        .select();
+
+      if (error) {
+        supabaseState = 'error';
+        setDbStatus('저장 실패', 'error');
+        supabaseNote.textContent = `Supabase 저장 실패: ${error.message}`;
         return;
       }
-      startAuto();
+
+      setDbStatus(`저장됨 · ${table}`, 'online');
+      await loadRecentSavedResults();
     }
 
-    function drawSelectedCount() {
-      const count = Number(drawCountEl.value);
-      for (let i = 0; i < count; i += 1) {
-        generateTicket();
+    async function loadRecentSavedResults() {
+      if (!supabaseClient) {
+        renderSavedItems([]);
+        return;
       }
+
+      const { table } = getSupabaseSettings();
+      const { data, error } = await supabaseClient
+        .from(table)
+        .select('query_text, area, budget, top_result_name, top_score, result_count, created_at')
+        .order('created_at', { ascending: false })
+        .limit(5);
+
+      if (error) {
+        supabaseState = 'error';
+        setDbStatus('불러오기 실패', 'error');
+        supabaseNote.textContent = `저장 목록을 불러오지 못했어요. 테이블 권한과 RLS 정책을 확인해 주세요. (${error.message})`;
+        renderSavedItems([]);
+        return;
+      }
+
+      renderSavedItems(data || []);
     }
 
-    drawBtn.addEventListener('click', drawSelectedCount);
-    drawBtnTop.addEventListener('click', drawSelectedCount);
-    drawOrb.addEventListener('click', drawSelectedCount);
-    autoBtn.addEventListener('click', toggleAuto);
-    resetBtn.addEventListener('click', () => {
-      stopAuto();
-      history = [];
-      renderHistory();
-      renderBalls([3, 12, 18, 27, 33, 41], 7);
-      statusTextEl.textContent = '초기화되었습니다. 다시 추첨을 시작해보세요.';
-      summaryTextEl.textContent = '예시 번호가 먼저 표시됩니다. 추첨하기를 눌러 새로운 결과를 생성해보세요.';
+    function renderResults(query) {
+      const { prefs, ordered, topThree } = selectResults(query);
+      appState.activeQuery = query;
+      appState.filters = {
+        area: prefs.area || '전체',
+        budget: prefs.budget ? `최대 ${prefs.budget.toLocaleString('ko-KR')}원` : '제한 없음',
+        mood: prefs.moods.length ? prefs.moods.slice(0, 2).join(', ') : '무드 탐색 중',
+        purpose: prefs.purpose || '상황을 말해 주세요',
+      };
+      appState.results = topThree;
+
+      ctxArea.textContent = appState.filters.area;
+      ctxBudget.textContent = appState.filters.budget;
+      ctxMood.textContent = appState.filters.mood;
+      ctxPurpose.textContent = appState.filters.purpose;
+      ctxSummary.textContent = reasonSentence(prefs, ordered);
+
+      countLabel.textContent = `${topThree.length}곳`;
+      resultCount.textContent = `${ordered.length}곳 탐색 중`;
+
+      if (!topThree.length) {
+        topLabel.textContent = '아직 없음';
+        reasonLabel.textContent = '조건을 조금 더 알려 주세요';
+        emptyState.style.display = 'grid';
+        resultList.innerHTML = '';
+        resultList.appendChild(emptyState);
+        return;
+      }
+
+      emptyState.style.display = 'none';
+      resultList.innerHTML = '';
+
+      topLabel.textContent = topThree[0].name;
+      reasonLabel.textContent = topThree[0].highlight;
+
+      topThree.forEach((restaurant, index) => {
+        const card = document.createElement('article');
+        card.className = 'result-card fade-in';
+        card.style.animationDelay = `${index * 70}ms`;
+
+        const top = document.createElement('div');
+        top.className = 'result-top';
+
+        const title = document.createElement('div');
+        title.className = 'result-title';
+        const h3 = document.createElement('h3');
+        h3.textContent = restaurant.name;
+        const desc = document.createElement('p');
+        desc.textContent = `${restaurant.city} · ${restaurant.area} · ${restaurant.cuisine}`;
+        title.appendChild(h3);
+        title.appendChild(desc);
+
+        const match = document.createElement('div');
+        match.className = 'match';
+        match.textContent = `${restaurant.score}% 적합도`;
+
+        top.appendChild(title);
+        top.appendChild(match);
+
+        const pills = document.createElement('div');
+        pills.className = 'pill-row';
+
+        const price = document.createElement('span');
+        price.className = 'pill accent';
+        price.textContent = restaurant.priceLabel;
+
+        const area = document.createElement('span');
+        area.className = 'pill';
+        area.textContent = restaurant.area;
+
+        const hours = document.createElement('span');
+        hours.className = 'pill';
+        hours.textContent = restaurant.hours;
+
+        pills.appendChild(price);
+        pills.appendChild(area);
+        pills.appendChild(hours);
+
+        const details = document.createElement('div');
+        details.className = 'details';
+        details.innerHTML = '';
+
+        const summary = document.createElement('div');
+        summary.textContent = restaurant.summary;
+
+        const highlight = document.createElement('div');
+        highlight.innerHTML = `<strong>추천 이유:</strong> ${restaurant.highlight}`;
+
+        const why = document.createElement('div');
+        why.innerHTML = `<strong>맞는 조건:</strong> ${restaurant.reasons.slice(0, 3).join(', ')}`;
+
+        details.appendChild(summary);
+        details.appendChild(highlight);
+        details.appendChild(why);
+
+        card.appendChild(top);
+        card.appendChild(pills);
+        card.appendChild(details);
+        resultList.appendChild(card);
+      });
+
+      saveRecommendationToDb(query, prefs, ordered, topThree);
+    }
+
+    function assistantReply(query) {
+      const { prefs, topThree } = selectResults(query);
+      const top = topThree[0];
+      const second = topThree[1];
+      const third = topThree[2];
+
+      let text = '';
+
+      if (!top) {
+        text = '조건이 넓어서 후보를 좁히기 어려웠어요. 지역이나 예산, 혹은 분위기 키워드 하나만 더 말해 주세요.';
+        addMessage('assistant', text, '맛챗 AI');
+        return;
+      }
+
+      const focus = [];
+      if (prefs.area) focus.push(`${prefs.area} 쪽`);
+      if (prefs.purpose) focus.push(`${prefs.purpose} 목적`);
+      if (prefs.budget) focus.push(`최대 ${prefs.budget.toLocaleString('ko-KR')}원`);
+      if (prefs.moods.length) focus.push(prefs.moods.slice(0, 2).join(', '));
+      if (prefs.cuisines.length) focus.push(prefs.cuisines.slice(0, 2).join(', '));
+
+      text += `좋아요. ${focus.join(' · ') || '입력한 조건'} 기준으로 골라봤어요.\n`;
+      text += `1순위는 ${top.name}이에요. ${top.highlight}\n`;
+
+      if (second) {
+        text += `2순위는 ${second.name}이고, ${second.highlight}\n`;
+      }
+
+      if (third) {
+        text += `3순위는 ${third.name}입니다. ${third.highlight}\n`;
+      }
+
+      text += '원하시면 제가 지금 조건을 유지한 채 더 조용한 곳, 더 저렴한 곳, 혹은 야식 가능한 곳으로 다시 좁혀 드릴게요.';
+      addMessage('assistant', text, '맛챗 AI · ' + timeStamp());
+    }
+
+    function runQuery(query) {
+      const trimmed = query.trim();
+      if (!trimmed) return;
+
+      addMessage('user', trimmed, '나 · ' + timeStamp());
+      chatInput.value = '';
+      sendBtn.disabled = true;
+
+      const typing = showTyping();
+      renderResults(trimmed);
+
+      window.setTimeout(() => {
+        removeTyping(typing);
+        assistantReply(trimmed);
+        sendBtn.disabled = false;
+      }, 520);
+    }
+
+    function startWithPrompt(prompt) {
+      chatInput.value = prompt;
+      runQuery(prompt);
+    }
+
+    function resetConversation() {
+      appState.messages = [];
+      appState.activeQuery = '';
+      appState.results = [];
+      appState.filters = {
+        area: '전체',
+        budget: '제한 없음',
+        mood: '무드 탐색 중',
+        purpose: '상황을 말해 주세요',
+      };
+
+      chatLog.innerHTML = '';
+      resultList.innerHTML = '';
+      resultList.appendChild(emptyState);
+      emptyState.style.display = 'grid';
+      countLabel.textContent = '0곳';
+      topLabel.textContent = '아직 없음';
+      reasonLabel.textContent = '대화를 시작해 보세요';
+      resultCount.textContent = '0곳 탐색 중';
+      ctxArea.textContent = '전체';
+      ctxBudget.textContent = '제한 없음';
+      ctxMood.textContent = '무드 탐색 중';
+      ctxPurpose.textContent = '상황을 말해 주세요';
+      ctxSummary.textContent = '예: 홍대에서 조용한 혼밥, 성수에서 데이트, 부산에서 바다 보이는 식당처럼 말해 주면 바로 골라 드려요.';
+      addMessage('assistant', '안녕하세요. 지역이나 분위기부터 편하게 말해 주세요. 제가 조건을 읽고 잘 맞는 맛집을 추천해 드릴게요.', '맛챗 AI · 시작');
+    }
+
+    quickPrompts.forEach((button) => {
+      button.addEventListener('click', () => startWithPrompt(button.dataset.prompt || ''));
     });
 
-    autoSpeedEl.addEventListener('input', () => {
-      if (!autoTimer) return;
-      clearInterval(autoTimer);
-      autoTimer = setInterval(generateTicket, Number(autoSpeedEl.value));
-      statusTextEl.textContent = `${Number(autoSpeedEl.value) / 1000}초마다 자동 추첨 중입니다.`;
+    chatForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      runQuery(chatInput.value);
     });
 
-    renderBalls([3, 12, 18, 27, 33, 41], 7);
-    renderHistory();
+    resetBtn.addEventListener('click', resetConversation);
+
+    saveSupabaseBtn.addEventListener('click', async () => {
+      const url = supabaseUrlInput.value.trim();
+      const anonKey = supabaseAnonKeyInput.value.trim();
+      const table = supabaseTableInput.value.trim() || SUPABASE_DEFAULT_TABLE;
+
+      localStorage.setItem(SUPABASE_URL_KEY, url);
+      localStorage.setItem(SUPABASE_ANON_KEY, anonKey);
+      localStorage.setItem(SUPABASE_TABLE_KEY, table);
+
+      supabaseBootPromise = null;
+      supabaseState = 'offline';
+      supabaseNote.textContent = '연결 정보를 저장했어요. Supabase에 다시 연결하는 중입니다.';
+      await bootSupabaseClient();
+    });
+
+    surpriseBtn.addEventListener('click', () => {
+      const samples = [
+        '서촌에서 조용한 데이트하기 좋은 한식집',
+        '홍대에서 밤 늦게까지 하는 혼밥 맛집',
+        '강남에서 3만원 정도 기념일 분위기 좋은 곳',
+        '부산 광안리에서 바다 보이는 파스타집',
+        '을지로에서 가성비 좋은 점심 국수집',
+      ];
+      startWithPrompt(samples[Math.floor(Math.random() * samples.length)]);
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+        runQuery(chatInput.value);
+      }
+    });
+
+    hydrateSupabaseForm();
+    bootSupabaseClient();
+    resetConversation();
   </script>
 </body>
 </html>
